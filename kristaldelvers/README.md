@@ -1,0 +1,31 @@
+# Kristaldelvers
+
+Een origineel ondergronds mijnbouw-strategiespel voor de browser, geïnspireerd door het genre van de late jaren '90: je geeft opdrachten, je delvers voeren ze zelf uit.
+
+Open `index.html` in een browser, meer is niet nodig. Het werkt met muis en toetsenbord en op een touchscreen.
+
+## Spelen
+- **Boren**: markeer muren. Delvers pakken zelf de dichtstbijzijnde klus.
+- **Ruimen**: puin opruimen levert erts op en maakt de vloer bebouwbaar.
+- **Bouwen**: Opslagdepot, Luchtzuiveraar, Werkplaats (Turboboor), Wachttoren, Lichtmast.
+- **Kies**: selecteer een delver en tik op een doel om die delver direct te sturen.
+- Doel per missie: verzamel genoeg energiekristallen voordat de zuurstof op is.
+
+## Mechanics
+- Taakwachtrij met automatische toewijzing en BFS-padvinding
+- Fog of war: verborgen grotten worden zichtbaar zodra je erin doorbreekt
+- Muren zonder steun storten vanzelf in, en brokkelsteen kan instorten
+- Zuurstofverbruik per delver, Luchtzuiveraar levert lucht voor 5 delvers
+- Rotskruipers komen uit de wanden en stelen kristallen, Wachttorens zappen ze
+- Verdwaalde delvers terugvinden in latere missies
+- 4 missies, voortgang wordt bewaard in `localStorage`
+
+## Besturing
+| Actie | Muis/toetsenbord | Touch |
+|---|---|---|
+| Actie uitvoeren | linksklik | tik |
+| Camera | rechts slepen / WASD / pijltjes | slepen |
+| Zoom | scrollwiel / + - | knijpen |
+| Meerdere muren markeren | links slepen met Boren | — |
+| Gereedschap | 1–5 | toolbar |
+| Pauze / snelheid | spatie / F | knoppen rechtsboven |
