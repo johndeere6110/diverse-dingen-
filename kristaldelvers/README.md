@@ -1,13 +1,14 @@
 # Kristaldelvers
 
-Een origineel ondergronds mijnbouw-strategiespel voor de browser, geïnspireerd door het genre van de late jaren '90: je geeft opdrachten, je delvers voeren ze zelf uit.
+Een origineel ondergronds mijnbouw-strategiespel in 3D voor de browser (three.js), geïnspireerd door het genre van de late jaren '90: je geeft opdrachten, je delvers voeren ze zelf uit.
 
 Open `index.html` in een browser, meer is niet nodig. Het werkt met muis en toetsenbord en op een touchscreen.
 
 ## Spelen
 - **Boren**: markeer muren. Delvers pakken zelf de dichtstbijzijnde klus.
 - **Ruimen**: puin opruimen levert erts op en maakt de vloer bebouwbaar.
-- **Bouwen**: Opslagdepot, Luchtzuiveraar, Werkplaats (Turboboor), Wachttoren, Lichtmast.
+- **Bouwen**: Opslagdepot, Luchtzuiveraar, Werkplaats (Turboboor), Voertuigdok, Wachttoren, Lichtmast.
+- **Voertuigen** (via het Voertuigdok): de Boormachine boort 3× zo snel en kan door harde rots. De Transportwagen rijdt snel en neemt 4 dingen tegelijk mee. Een vrije delver stapt vanzelf in.
 - **Kies**: selecteer een delver en tik op een doel om die delver direct te sturen.
 - Doel per missie: verzamel genoeg energiekristallen voordat de zuurstof op is.
 
@@ -26,6 +27,7 @@ Open `index.html` in een browser, meer is niet nodig. Het werkt met muis en toet
 | Actie uitvoeren | linksklik | tik |
 | Camera | rechts slepen / WASD / pijltjes | slepen |
 | Zoom | scrollwiel / + - | knijpen |
+| Camera draaien | Q / E / knoppen rechts | twee vingers draaien |
 | Meerdere muren markeren | links slepen met Boren | — |
 | Gereedschap | 1–5 | toolbar |
 | Pauze / snelheid | spatie / F | knoppen rechtsboven |
