@@ -139,7 +139,8 @@ button:focus-visible{outline:2px solid var(--hazard);outline-offset:2px}
 
 <div id="hud" hidden>
   <div id="stats" class="plate">
-    <div class="stat" title="Energiekristallen / doel"><svg viewBox="0 0 16 16"><path d="M8 1 13 6 8 15 3 6Z" fill="#5ff3e4"/><path d="M8 1 10 6 8 15 6 6Z" fill="#c9fffa" opacity=".6"/></svg><b id="v-crystal">0</b><small>/<span id="v-target">0</span></small></div>
+    <div class="stat" title="Energiekristallen / doel"><svg viewBox="0 0 16 16"><path d="M8 1 13 6 8 15 3 6Z" fill="#5ff3e4"/><path d="M8 1 10 6 8 15 6 6Z" fill="#c9fffa" opacity=".6"/></svg><b id="v-crystal">0</b><small id="v-targetwrap">/<span id="v-target">0</span></small></div>
+    <div class="stat" id="goalstat" title="Missiedoel" hidden><small>Doel</small><b id="v-goal"></b></div>
     <div class="stat" title="Erts"><svg viewBox="0 0 16 16"><path d="M3 10 5 4 10 3 14 7 12 13 6 14Z" fill="#e8873a"/><path d="M5 4 10 3 9 7 6 8Z" fill="#f5b57d"/></svg><b id="v-ore">0</b></div>
     <div class="stat" title="Zuurstof"><small>O₂</small><div class="o2bar" id="o2wrap"><i id="o2bar"></i></div><b id="v-o2">100%</b></div>
     <div class="stat" title="Delvers"><svg viewBox="0 0 16 16"><path d="M2 10a6 6 0 0 1 12 0Z" fill="#f4efe6"/><rect x="1" y="10" width="14" height="2" rx="1" fill="#cfc6b8"/><circle cx="8" cy="7" r="1.8" fill="#ffd55e"/></svg><b id="v-miners">0</b></div>
@@ -246,7 +247,22 @@ const MISSIONS = [
   {name:'Groene Gloed', brief:'Rijke aders, maar de wanden leven. Rotskruipers komen op je kristallen af.', w:40,h:30, seed:3307, target:18, miners:4, ore:6, hard:0.32, solid:0.12, caves:8, cv:9, ov:8, lava:0, water:2, cr:{start:150, every:80}, o2:0.032, lost:1},
   {name:'Lavakloof', brief:'Diep en heet. Lavastromen snijden door de grotten, en ergens zit een verdwaalde delver.', w:46,h:34, seed:5519, target:26, miners:4, ore:8, hard:0.45, solid:0.13, caves:10, cv:12, ov:10, lava:3, water:1, cr:{start:120, every:65}, o2:0.038, lost:1},
   {name:'Diepe Duisternis', brief:'De onderste laag. Harde rots, weinig licht en een hongerige kolonie kruipers.', w:54,h:42, seed:7741, target:36, miners:4, ore:8, hard:0.6, solid:0.15, caves:14, cv:16, ov:12, lava:3, water:2, cr:{start:100, every:48}, o2:0.042, lost:2},
+  {name:'Verloren Ploeg', brief:'Een verkenningsploeg is ingesloten geraakt. Vind alle vier de delvers binnen 10 minuten.', w:48,h:36, seed:9103, target:0, rescue:true, lost:4, miners:3, ore:8, hard:0.3, solid:0.12, caves:12, cv:8, ov:10, lava:0, water:2, cr:{start:200, every:90}, o2:0.03, limit:600},
+  {name:'Kruipend Vuur', brief:'Onder deze grotten borrelt het. De lava kruipt langzaam verder, dus werk snel en bouw niet te dicht bij de gloed.', w:46,h:34, seed:6620, target:20, miners:4, ore:8, hard:0.35, solid:0.12, caves:10, cv:12, ov:9, lava:6, water:0, cr:{start:180, every:80}, o2:0.035, lost:1, erode:7},
+  {name:'Ertskoorts', brief:'Grauwdal moet nieuwe leidingen gieten. Breng 100 erts en 15 kristallen boven binnen 12 minuten.', w:44,h:34, seed:4471, target:15, oreGoal:100, miners:4, ore:6, hard:0.35, solid:0.10, caves:9, cv:8, ov:20, lava:1, water:1, cr:{start:160, every:75}, o2:0.035, lost:0, limit:720},
+  {name:'Steunpunt Diep', brief:'Zet een vaste buitenpost neer: een Zwaar Dok, twee Luchtzuiveraars en twee Wachttorens. En verzamel 15 kristallen.', w:46,h:36, seed:8218, target:15, build:{heavy:1, air:2, tower:2}, miners:4, ore:10, hard:0.45, solid:0.12, caves:10, cv:12, ov:14, lava:2, water:1, cr:{start:140, every:60}, o2:0.04, lost:1},
+  {name:'Het Nest', brief:'Hier wonen de rotskruipers. Ze komen vaak en zijn taai. Verzamel 30 kristallen en houd ze weg bij je voorraad.', w:50,h:38, seed:3995, target:30, miners:5, ore:10, hard:0.45, solid:0.13, caves:12, cv:16, ov:12, lava:2, water:1, cr:{start:60, every:30, hp:5, max:6}, o2:0.04, lost:1},
+  {name:'Kristalhart', brief:'Het hart van de berg: harde rots, kruipende lava en meer kristal dan ooit. 50 kristallen binnen 20 minuten.', w:60,h:46, seed:1717, target:50, miners:5, ore:12, hard:0.65, solid:0.15, caves:18, cv:22, ov:16, lava:4, water:2, cr:{start:120, every:45, hp:4, max:6}, o2:0.045, lost:2, erode:12, limit:1200},
 ];
+function goalList(m,live){
+  const out=[], c=live?G.res.crystal:0;
+  if(m.target) out.push({ok:live&&c>=m.target, txt:(live?c+'/':'')+m.target+' kristal'});
+  if(m.oreGoal) out.push({ok:live&&G.res.ore>=m.oreGoal, txt:(live?G.res.ore+'/':'')+m.oreGoal+' erts'});
+  if(m.rescue) out.push({ok:live&&G.stats.found>=m.lost, txt:(live?G.stats.found+'/':'')+m.lost+' delvers redden'});
+  if(m.build) for(const [k,n] of Object.entries(m.build)){ const have=live?(k==='heavy'?G.buildings.filter(b=>b.type==='garage'&&b.heavy).length:countBuilt(k)):0;
+    out.push({ok:live&&have>=n, txt:(live?have+'/':'')+n+' '+(k==='heavy'?'Zwaar Dok':BT[k].name)}); }
+  return out;
+}
 const NAMES = ['Bram','Fenna','Joost','Sanne','Teun','Lotte','Gijs','Mila','Daan','Noor','Pim','Roos','Kees','Ilse','Wout','Jet','Sem','Floor','Ties','Anouk'];
 
 /* ---------- utils ---------- */
@@ -427,7 +443,8 @@ function newGame(mi){
   setTool('select'); sel=null; panelSig='';
   setupMinimap();
   if(R.ok) buildWorld();
-  $('#v-target').textContent=m.target;
+  $('#v-target').textContent=m.target; $('#v-targetwrap').hidden=!m.target;
+  $('#goalstat').hidden=!(m.oreGoal||m.rescue||m.build||m.limit); G.nextErode=m.erode?m.erode*3:Infinity;
   $('#mission-label').textContent=(mi+1)+' · '+m.name.toUpperCase();
   for(const id of ['#hud','#toolbar','#minimap','#mission-label','#camctl']) $(id).hidden=false;
   $('#screen-start').hidden=true; $('#screen-modal').hidden=true; $('#buildmenu').hidden=true;
@@ -474,6 +491,16 @@ function revealFrom(start,silent){
     if(!silent){ toast('Verdwaalde delver '+mn.name+' gevonden!','good'); Snd.play('found'); floatText(mn.x,mn.y,'Gered!','#8fe07a'); } }
   if(!silent&&newly>=4){ toast('Nieuwe grot ontdekt'); }
   G.terrainDirty=true;
+}
+function erodeLava(){
+  const lava=[]; for(let i=0;i<G.t.length;i++) if(G.t[i]===LAVA) lava.push(i);
+  const busy=new Set(); for(const u of [...G.miners,...G.vehicles,...G.creatures]){ busy.add(tileOfE(u)); for(const t of u.path||[]) busy.add(t); } for(const it of G.items) busy.add(tileOfE(it));
+  for(let tries=0;tries<20&&lava.length;tries++){ const l=lava[Math.floor(Math.random()*lava.length)], x=l%G.W, y=(l/G.W)|0, d=DIRS4[Math.floor(Math.random()*4)];
+    const nx=x+d[0], ny=y+d[1]; if(!inb(nx,ny)) continue; const i=idx(nx,ny);
+    if(!isWalkT(G.t[i])||G.bmap[i]>=0||busy.has(i)) continue;
+    G.t[i]=LAVA; G.marks.delete(i); G.terrainDirty=true; burst(nx+0.5,ny+0.5,'#ff7a2a',10,0.2);
+    if(G.rev[i]&&!G.warned.lava){ G.warned.lava=1; toast('De lava kruipt verder! Houd je kamp in de gaten.','warn'); Snd.play('alarm'); }
+    return; }
 }
 function unsupported(i){ const W=G.W; return (isOpenT(G.t[i-W])&&isOpenT(G.t[i+W]))||(isOpenT(G.t[i-1])&&isOpenT(G.t[i+1])); }
 function collapseAround(x0,y0){
@@ -750,7 +777,7 @@ function spawnCreature(){
   if(!c.length) return;
   const [home,exit]=c[Math.floor(Math.random()*c.length)];
   const hx=home%G.W+0.5, hy=((home/G.W)|0)+0.5;
-  const cr={kind:'creature',id:G.nid++,x:exit%G.W+0.5,y:((exit/G.W)|0)+0.5,home,exit,hp:3,state:'emerge',tt:1.6,path:[],carry:0,repath:0,life:0,flash:0,anim:0,dir:0,target:null};
+  const cr={kind:'creature',id:G.nid++,x:exit%G.W+0.5,y:((exit/G.W)|0)+0.5,home,exit,hp:G.m.cr.hp||3,state:'emerge',tt:1.6,path:[],carry:0,repath:0,life:0,flash:0,anim:0,dir:0,target:null};
   cr.dir=Math.atan2(cr.y-hy,cr.x-hx);
   G.creatures.push(cr); burst(cr.x,cr.y,'#7d6a8c',20,0.6); toast('Een rotskruiper kruipt uit de wand!','warn'); Snd.play('alarm');
 }
@@ -803,7 +830,7 @@ function update(dt){
     for(const c of G.creatures){ if(c.state==='emerge'||c.state==='burrow') continue; const d=Math.hypot(c.x-bc.x,c.y-bc.y); if(d<bd){bd=d;tgt=c;} }
     if(tgt){ b.cd=1.1; G.beams.push({x1:bc.x,y1:bc.y,x2:tgt.x,y2:tgt.y,life:0.22}); Snd.play('zap'); hitCreature(tgt); } }
   if(G.m.cr&&G.time>=G.nextCreature){ G.nextCreature=G.time+G.m.cr.every*(0.7+Math.random()*0.6);
-    if(G.creatures.length<2+G.mi) spawnCreature(); }
+    if(G.creatures.length<(G.m.cr.max||2+Math.min(G.mi,3))) spawnCreature(); }
   const n=activeMiners().length, cap=countBuilt('air')*5, deficit=Math.max(0,n-cap);
   if(deficit>0) G.o2=Math.max(0,G.o2-deficit*G.m.o2*dt); else G.o2=Math.min(100,G.o2+0.35*dt);
   if(G.o2<30&&!G.warned.o230){ G.warned.o230=1; toast('Zuurstof onder 30%. Bouw een Luchtzuiveraar!','warn'); Snd.play('alarm'); }
@@ -815,7 +842,9 @@ function update(dt){
   for(const b of G.beams) b.life-=dt; G.beams=G.beams.filter(b=>b.life>0);
   for(const t of G.texts){ t.life-=dt; t.h+=dt*0.5; } G.texts=G.texts.filter(t=>t.life>0);
   cam.shake=Math.max(0,cam.shake-dt);
-  if(G.res.crystal>=G.m.target) endGame(true);
+  if(G.time>=G.nextErode){ G.nextErode=G.time+G.m.erode*(0.7+Math.random()*0.6); erodeLava(); }
+  if(goalList(G.m,true).every(g=>g.ok)) endGame(true);
+  else if(G.m.limit&&G.time>=G.m.limit) endGame(false,'De tijd is om. Grauwdal kon niet langer wachten.');
   else if(G.o2<=0) endGame(false,'De zuurstof is op. De ploeg moest halsoverkop naar boven.');
 }
 
@@ -1431,6 +1460,8 @@ function updateHint(force){
 
 function updateHud(){
   const n=activeMiners().length, o2=Math.ceil(G.o2);
+  if(!$('#goalstat').hidden){ const parts=goalList(G.m,true).filter((g,k)=>!(G.m.target&&k===0)).map(g=>(g.ok?'✓ ':'')+g.txt);
+    if(G.m.limit) parts.push('⏱ '+fmtTime(Math.max(0,G.m.limit-G.time))); const t=parts.join(' · '); if($('#v-goal').textContent!==t) $('#v-goal').textContent=t; }
   const s=G.res.crystal+'|'+G.res.ore+'|'+o2+'|'+n;
   if(s===G.lastUi) return; G.lastUi=s;
   $('#v-crystal').textContent=G.res.crystal; $('#v-ore').textContent=G.res.ore; $('#v-o2').textContent=o2+'%'; $('#v-miners').textContent=n;
@@ -1442,7 +1473,7 @@ function cycleSpeed(){ if(!G) return; G.speed=G.speed===1?2:G.speed===2?3:1; $('
 $('#btn-pause').onclick=()=>{Snd.init();togglePause();};
 $('#btn-speed').onclick=()=>{Snd.init();cycleSpeed();};
 $('#btn-sound').onclick=()=>{ Snd.init(); Snd.on=!Snd.on; $('#btn-sound').style.opacity=Snd.on?1:.4; };
-function showMenu(){ showModal(`<h2>Gepauzeerd</h2><p>${G.m.name}: ${G.res.crystal} van ${G.m.target} kristallen, speeltijd ${fmtTime(G.time)}.</p>
+function showMenu(){ showModal(`<h2>Gepauzeerd</h2><p>${G.m.name}: ${goalList(G.m,true).map(g=>(g.ok?'✓ ':'')+g.txt).join(', ')}. Speeltijd ${fmtTime(G.time)}${G.m.limit?' van '+fmtTime(G.m.limit):''}.</p>
   <div class="eyebrow">Delvers werken zelf</div>
   <div class="row"><button class="btn big" data-m="auto-drill">Zelf boren: <b>${AUTO_DRILL_NAME[autoCfg.drill]}</b></button><button class="btn big" data-m="auto-clear">Puin zelf ruimen: <b>${autoCfg.clear?'Aan':'Uit'}</b></button></div>
   <p style="font-size:12px">Jouw eigen markeringen gaan altijd voor. Vrije delvers kiezen zelf een klus, kristaladers eerst.</p>
@@ -1453,16 +1484,19 @@ $('#btn-menu').onclick=()=>{ if(!G) return; if(!G.paused) togglePause(); showMen
 function renderMissions(){
   $('#missions').innerHTML=MISSIONS.map((m,i)=>{ const locked=i>=progress.unlocked, best=progress.best[i];
     return `<button class="mcard" data-mi="${i}" ${locked||!R.ok?'disabled':''}><span class="num">MISSIE ${i+1}</span><b>${m.name}</b><span>${locked?'Rond de vorige missie af om deze te openen.':m.brief}</span>
-    <div class="meta"><span>${m.target} kristallen</span>${best?`<span class="done">Gehaald in ${fmtTime(best)}</span>`:''}</div></button>`; }).join('');
+    <div class="meta"><span>${goalList(m,false).map(g=>g.txt).join(' · ')}${m.limit?' · '+Math.round(m.limit/60)+' min':''}</span>${best?`<span class="done">Gehaald in ${fmtTime(best)}</span>`:''}</div></button>`; }).join('');
 }
 $('#missions').addEventListener('click',e=>{ const b=e.target.closest('.mcard'); if(!b||b.disabled) return; Snd.init(); Snd.play('click'); briefing(+b.dataset.mi); });
 $('#btn-reset').onclick=()=>{ progress={unlocked:1,best:{}}; store.save(progress); renderMissions(); };
 function briefing(mi){
   const m=MISSIONS[mi];
-  const tips=['Verzamel <b>'+m.target+' energiekristallen</b> in je opslag.', 'Je begint met '+m.miners+' delvers en '+m.ore+' erts.'];
+  const tips=['Doel: <b>'+goalList(m,false).map(g=>g.txt).join(', ')+'</b>.', 'Je begint met '+m.miners+' delvers en '+m.ore+' erts.'];
+  if(m.limit) tips.push('Je hebt <b>'+Math.round(m.limit/60)+' minuten</b>.');
+  if(m.erode) tips.push('De lava breidt zich langzaam uit over de grotvloer. Gebouwen en spullen blijven gespaard, maar je wegen kunnen dichtlopen.');
+  if(m.cr&&m.cr.hp>3) tips.push('De rotskruipers hier zijn extra taai.');
   if(m.cr) tips.push('Rotskruipers verschijnen na ongeveer '+Math.round(m.cr.start/60)+' minuten. Een Wachttoren helpt.');
   if(m.lava) tips.push('Lava is onbegaanbaar. Boor eromheen.');
-  if(m.lost) tips.push('Er '+(m.lost>1?'zijn '+m.lost+' delvers':'is een delver')+' verdwaald in de grotten. Vind ze voor extra handen.');
+  if(m.lost&&!m.rescue) tips.push('Er '+(m.lost>1?'zijn '+m.lost+' delvers':'is een delver')+' verdwaald in de grotten. Vind ze voor extra handen.');
   if(m.hard>0.4) tips.push('Veel harde rots: plan vroeg een Voertuigdok. Een Zwaar Dok met Rotsvreter maakt hier korte metten mee.');
   showModal(`<div class="eyebrow">Missie ${mi+1}</div><h2>${m.name}</h2><p>${m.brief}</p><ul>${tips.map(t=>'<li>'+t+'</li>').join('')}</ul>
     <div class="row"><button class="btn primary big" data-m="go" data-mi="${mi}">Afdalen</button><button class="btn big" data-m="menu">Terug</button></div>`);
@@ -1487,9 +1521,9 @@ function endGame(win,reason){
   if(win){ Snd.play('win'); const mi=G.mi; progress.unlocked=Math.max(progress.unlocked,mi+2); if(!progress.best[mi]||G.time<progress.best[mi]) progress.best[mi]=Math.floor(G.time); store.save(progress); }
   else Snd.play('lose');
   const g=G, crystals=G.res.crystal, hasNext=win&&G.mi+1<MISSIONS.length;
-  const stats=`<div class="endstats"><div><small>Tijd</small><b>${fmtTime(G.time)}</b></div><div><small>Kristallen</small><b>${G.res.crystal}/${G.m.target}</b></div><div><small>Muren geboord</small><b>${G.stats.drilled}</b></div><div><small>Delvers</small><b>${activeMiners().length}</b></div>${G.vehicles.length?`<div><small>Voertuigen</small><b>${G.vehicles.length}</b></div>`:''}${G.stats.stolen?`<div><small>Gestolen</small><b>${G.stats.stolen}</b></div>`:''}${G.m.lost?`<div><small>Gered</small><b>${G.stats.found}/${G.m.lost}</b></div>`:''}</div>`;
+  const stats=`<div class="endstats"><div><small>Tijd</small><b>${fmtTime(G.time)}</b></div><div><small>Kristallen</small><b>${G.res.crystal}${G.m.target?'/'+G.m.target:''}</b></div>${G.m.oreGoal?`<div><small>Erts</small><b>${G.res.ore}/${G.m.oreGoal}</b></div>`:''}<div><small>Muren geboord</small><b>${G.stats.drilled}</b></div><div><small>Delvers</small><b>${activeMiners().length}</b></div>${G.vehicles.length?`<div><small>Voertuigen</small><b>${G.vehicles.length}</b></div>`:''}${G.stats.stolen?`<div><small>Gestolen</small><b>${G.stats.stolen}</b></div>`:''}${G.m.lost?`<div><small>Gered</small><b>${G.stats.found}/${G.m.lost}</b></div>`:''}</div>`;
   setTimeout(()=>{ if(G!==g) return; showModal(win
-    ? `<div class="eyebrow">Missie geslaagd</div><h2>Grauwdal heeft weer licht</h2><p>Je ploeg heeft ${crystals} energiekristallen naar boven gebracht.${g.mi===MISSIONS.length-1?' Alle missies zijn uitgespeeld. Knap werk, mijnbaas.':''}</p>${stats}
+    ? `<div class="eyebrow">Missie geslaagd</div><h2>Grauwdal heeft weer licht</h2><p>${g.m.rescue?'Iedereen is terug en ':''}Je ploeg heeft ${crystals} energiekristallen naar boven gebracht.${g.mi===MISSIONS.length-1?' Alle missies zijn uitgespeeld. Knap werk, mijnbaas.':''}</p>${stats}
        <div class="row">${hasNext?'<button class="btn primary big" data-m="next">Volgende missie</button>':''}<button class="btn big" data-m="restart">Nog een keer</button><button class="btn big" data-m="menu">Hoofdmenu</button></div>`
     : `<div class="eyebrow">Missie mislukt</div><h2>Terug naar de lift</h2><p>${reason}</p>${stats}
        <div class="row"><button class="btn primary big" data-m="restart">Opnieuw proberen</button><button class="btn big" data-m="menu">Hoofdmenu</button></div>`); },900);

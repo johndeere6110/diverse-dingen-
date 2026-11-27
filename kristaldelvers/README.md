@@ -17,7 +17,7 @@ Open `index.html` in een browser, meer is niet nodig. Het werkt met muis en toet
     - Rotsvreter: zware boortank, 6× zo snel
     - Kristaltruck: zesbaks-vrachtwagen, 8 stuks lading
 - **Kies**: selecteer een delver en tik op een doel om die delver direct te sturen.
-- Doel per missie: verzamel genoeg energiekristallen voordat de zuurstof op is.
+- Doel per missie staat bovenin. Haal het voordat de zuurstof (of de tijd) op is.
 
 ## Mechanics
 - Taakwachtrij met automatische toewijzing en BFS-padvinding
@@ -26,7 +26,9 @@ Open `index.html` in een browser, meer is niet nodig. Het werkt met muis en toet
 - Zuurstofverbruik per delver, Luchtzuiveraar levert lucht voor 5 delvers
 - Rotskruipers komen uit de wanden en stelen kristallen, Wachttorens zappen ze
 - Verdwaalde delvers terugvinden in latere missies
-- 4 missies, voortgang wordt bewaard in `localStorage`
+- 10 missies met verschillende doelen: kristallen, erts, delvers redden, een buitenpost bouwen, met of zonder tijdslimiet
+- Kruipende lava in sommige missies, en taaiere rotskruipers in de latere
+- Voortgang wordt bewaard in `localStorage`
 
 ## Besturing
 | Actie | Muis/toetsenbord | Touch |
