@@ -154,6 +154,7 @@ button:focus-visible{outline:2px solid var(--hazard);outline-offset:2px}
 </div>
 <div id="camctl" hidden>
   <button class="iconbtn" id="btn-rotl" title="Camera draaien (Q)"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 9a6 6 0 1 1 1.8 5"/><path d="M5 4v5h5"/></svg></button>
+  <button class="iconbtn" id="btn-bright" title="Helderheid (L)"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="3.5" fill="currentColor"/><path d="M10 1.5v2M10 16.5v2M1.5 10h2M16.5 10h2M4 4l1.4 1.4M14.6 14.6 16 16M4 16l1.4-1.4M14.6 5.4 16 4"/></svg></button>
   <button class="iconbtn" id="btn-rotr" title="Camera draaien (E)"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 9a6 6 0 1 0-1.8 5"/><path d="M15 4v5h-5"/></svg></button>
 </div>
 <div id="mission-label" hidden></div>
@@ -187,7 +188,7 @@ button:focus-visible{outline:2px solid var(--hazard);outline-offset:2px}
     <div class="howto">
       <div><h4>Opdrachten geven</h4>Markeer muren met <b>Boren</b> en puin met <b>Ruimen</b>. Delvers kiezen zelf de dichtstbijzijnde klus en brengen kristallen en erts naar je kamp.</div>
       <div><h4>Voertuigen</h4>Bouw een <b>Voertuigdok</b>. Een delver stapt vanzelf in de <b>Boormachine</b> (snel, kan door harde rots) of de <b>Transportwagen</b> (neemt 4 dingen tegelijk mee).</div>
-      <div><h4>Besturing</h4>Muis: klik voor actie, rechts slepen of WASD om te kijken, scrollen om te zoomen, Q/E om te draaien. Touch: tikken, slepen, knijpen om te zoomen en met twee vingers draaien.</div>
+      <div><h4>Besturing</h4>Muis: klik voor actie, rechts slepen of WASD om te kijken, scrollen om te zoomen, Q/E om te draaien, L voor helderheid. Touch: tikken, slepen, knijpen om te zoomen en met twee vingers draaien. Het zonnetje rechts regelt de helderheid.</div>
       <div><h4>Gevaren</h4>Brokkelsteen kan instorten. Zonder Luchtzuiveraar loopt de zuurstof leeg. Rotskruipers stelen kristallen, en daartegen helpt een Wachttoren.</div>
     </div>
     <div class="footer-row"><span>Voortgang wordt in deze browser bewaard.</span><button class="btn" id="btn-reset">Voortgang wissen</button></div>
@@ -784,6 +785,14 @@ const cv=$('#game'), ovl=$('#ovl'), octx=ovl.getContext('2d');
 const R={ok:false};
 let DPR=1;
 const MAXLIGHTS=8;
+const BRIGHT=[
+  {name:'Sfeervol', amb:0.28, hemi:0.22, sun:0.08, fog:3.0, hidden:0x1c1714, pl:1.0},
+  {name:'Licht', amb:0.5, hemi:0.35, sun:0.22, fog:4.2, hidden:0x2a231e, pl:0.85},
+  {name:'Extra licht', amb:0.78, hemi:0.5, sun:0.38, fog:6, hidden:0x382f28, pl:0.75},
+];
+let bright=1; try{ const b=+localStorage.getItem('kristaldelvers.bright'); if(b>=0&&b<BRIGHT.length&&localStorage.getItem('kristaldelvers.bright')!==null) bright=b; }catch(e){}
+function applyBright(){ if(!R.ok) return; const B=BRIGHT[bright]; R.amb.intensity=B.amb; R.hemi.intensity=B.hemi; R.sun.intensity=B.sun; if(G) G.terrainDirty=true; }
+function cycleBright(){ bright=(bright+1)%BRIGHT.length; try{ localStorage.setItem('kristaldelvers.bright',bright); }catch(e){} applyBright(); toast('Helderheid: '+BRIGHT[bright].name); }
 function wallH(i){ return 1.0+G.vari[i]*0.22; }
 function tileTopH(i){ return (!G.rev[i]||isWall(G.t[i]))?wallH(i):0; }
 
@@ -795,8 +804,10 @@ function initGL(){
   R.r.setClearColor(0x030203,1);
   R.scene=new THREE.Scene(); R.scene.fog=new THREE.Fog(0x030203,10,30);
   R.cam=new THREE.PerspectiveCamera(46,1,0.1,150);
-  R.scene.add(new THREE.AmbientLight(0x9a8474,0.95));
-  R.scene.add(new THREE.HemisphereLight(0xb8cadc,0x3a2a1c,0.55));
+  R.amb=new THREE.AmbientLight(0x9a8474,1); R.scene.add(R.amb);
+  R.hemi=new THREE.HemisphereLight(0xc4d4e4,0x46341f,0.6); R.scene.add(R.hemi);
+  R.sun=new THREE.DirectionalLight(0xfff0dc,0.4); R.scene.add(R.sun); R.scene.add(R.sun.target);
+  applyBright();
   R.lights=[]; for(let k=0;k<MAXLIGHTS;k++){ const l=new THREE.PointLight(0xffe0b0,0,6,2); R.scene.add(l); R.lights.push(l); }
   R.ray=new THREE.Raycaster(); R.ndc=new THREE.Vector2(); R.v3=new THREE.Vector3();
   R.m4=new THREE.Matrix4(); R.q=new THREE.Quaternion(); R.e=new THREE.Euler(); R.p=new THREE.Vector3(); R.s=new THREE.Vector3(); R.col=new THREE.Color();
@@ -869,7 +880,7 @@ function buildWorld(){
   for(const g of R.ents.values()) R.scene.remove(g); R.ents.clear();
   const N=G.W*G.H; let seams=0; for(let i=0;i<N;i++) if(G.t[i]===CRYSTAL||G.t[i]===ORE) seams++;
   R.world=new THREE.Group();
-  const im=(geo,mat,n)=>{ const m=new THREE.InstancedMesh(geo,mat,Math.max(1,n)); m.frustumCulled=false; m.count=0; m.setColorAt(0,new THREE.Color(1,1,1)); R.world.add(m); return m; };
+  const im=(geo,mat,n)=>{ const m=new THREE.InstancedMesh(geo,mat,Math.max(1,n)); m.frustumCulled=false; m.setColorAt(0,new THREE.Color(1,1,1)); m.count=0; /* colour buffer is sized from count, so create it first */ R.world.add(m); return m; };
   R.wallIM=im(R.G.rock,R.M.rock,N); R.floorIM=im(R.G.floor,R.M.floor,N);
   R.lavaIM=im(R.G.flat,R.M.lava,N); R.waterIM=im(R.G.flat,R.M.water,N);
   R.rubIM=im(R.G.rubble,R.M.rock,N*4); R.crIM=im(R.G.shard,R.M.crystal,seams*10+10); R.oreIM=im(R.G.nugget,R.M.ore,seams*10+10);
@@ -889,7 +900,7 @@ function rebuildTerrain(){
     const i=y*W+x, v=G.t[i], rev=G.rev[i], va=G.vari[i], cx=x+0.5, cz=y+0.5;
     if(!rev||isWall(v)){
       const h=wallH(i), rot=Math.floor(hash(i,3)*4)*Math.PI/2;
-      let col; if(!rev) col=0x120e0c; else { R.col.set(WALL3[v]).offsetHSL(0,0,(va-0.5)*0.07); col=R.col.getHex(); }
+      let col; if(!rev) col=BRIGHT[bright].hidden; else { R.col.set(WALL3[v]).offsetHSL(0,0,(va-0.5)*0.07); col=R.col.getHex(); }
       setInst(R.wallIM,nw++,cx,0,cz,rot,1,h,1,col);
       setInst(R.floorIM,nf++,cx,0,cz,0,1,1,1,0x0a0807);
       if(rev&&(v===CRYSTAL||v===ORE)){
@@ -907,7 +918,7 @@ function rebuildTerrain(){
     }
     if(v===LAVA){ R.col.setHSL(0.04+va*0.04,1,0.45+va*0.1); setInst(R.lavaIM,nl++,cx,0.01,cz,0,1,1,1,R.col.getHex()); setInst(R.floorIM,nf++,cx,-0.02,cz,0,1,1,1,0x3a0f05); continue; }
     if(v===WATER){ setInst(R.waterIM,nwa++,cx,-0.05,cz,0,1,1,1,0xffffff); setInst(R.floorIM,nf++,cx,-0.12,cz,0,1,1,1,0x0b1620); continue; }
-    R.col.setHSL(0.06,0.15,0.2+va*0.06); setInst(R.floorIM,nf++,cx,0,cz,0,1,1,1,R.col.getHex());
+    R.col.setHSL(0.06,0.15,0.24+va*0.06); setInst(R.floorIM,nf++,cx,0,cz,0,1,1,1,R.col.getHex());
     if(v===RUBBLE) for(let k=0;k<4;k++){ const sc=0.6+hash(i,k+11)*0.9; R.col.setHSL(0.07,0.12,0.3+hash(i,k+13)*0.12);
       setInst(R.rubIM,nr++,cx+(hash(i,k+1)-0.5)*0.7,0.04*sc,cz+(hash(i,k+2)-0.5)*0.7,hash(i,k+3)*6,sc,sc*0.75,sc,R.col.getHex(),hash(i,k+5)*3,0); }
   }
@@ -1047,7 +1058,8 @@ function applyCamera(shake){
   const sx=shake?(Math.random()-0.5)*shake*0.4:0, sz=shake?(Math.random()-0.5)*shake*0.4:0;
   R.cam.position.set(cam.x+Math.sin(cam.yaw)*cp*cam.dist+sx, sp*cam.dist, cam.y+Math.cos(cam.yaw)*cp*cam.dist+sz);
   R.cam.lookAt(cam.x+sx,0,cam.y+sz); R.cam.updateMatrixWorld();
-  R.scene.fog.near=cam.dist*1.0; R.scene.fog.far=cam.dist*2.8;
+  const B=BRIGHT[bright]; R.scene.fog.near=cam.dist*1.3; R.scene.fog.far=cam.dist*B.fog;
+  R.sun.position.set(cam.x+5,14,cam.y+8); R.sun.target.position.set(cam.x,0,cam.y); R.sun.target.updateMatrixWorld();
 }
 function render3d(){
   if(G.terrainDirty) rebuildTerrain();
@@ -1067,7 +1079,7 @@ function render3d(){
   for(let y=y0;y<=y1;y+=2) for(let x=x0;x<=x1;x+=2){ const i=idx(x,y); if(G.rev[i]&&G.t[i]===LAVA) cand.push([x+0.5,0.5,y+0.5,0xff5a1a,1.2,3.2,3]); }
   for(const c of cand) c[7]=Math.hypot(c[0]-cam.x,c[2]-cam.y)+c[6];
   cand.sort((a,b)=>a[7]-b[7]);
-  for(let k=0;k<MAXLIGHTS;k++){ const l=R.lights[k], c=cand[k]; if(c){ l.position.set(c[0],c[1],c[2]); l.color.setHex(c[3]); l.intensity=1.4*c[4]*(c[3]===0xff5a1a?0.85+Math.sin(tm*3+k)*0.15:1); l.distance=c[5]*1.15; } else l.intensity=0; }
+  for(let k=0;k<MAXLIGHTS;k++){ const l=R.lights[k], c=cand[k]; if(c){ l.position.set(c[0],c[1],c[2]); l.color.setHex(c[3]); l.intensity=BRIGHT[bright].pl*c[4]*(c[3]===0xff5a1a?0.85+Math.sin(tm*3+k)*0.15:1); l.distance=c[5]*1.15; } else l.intensity=0; }
   const n=Math.min(700,G.parts.length);
   for(let k=0;k<n;k++){ const p=G.parts[k], f=clamp(p.life/p.max*1.8,0,1); R.pPos[k*3]=p.x; R.pPos[k*3+1]=p.h; R.pPos[k*3+2]=p.y;
     R.col.set(p.color); R.pCol[k*3]=R.col.r*f; R.pCol[k*3+1]=R.col.g*f; R.pCol[k*3+2]=R.col.b*f; }
@@ -1234,6 +1246,7 @@ addEventListener('keydown',e=>{
   else if(k>='1'&&k<='5') setTool(['select','drill','clear','build','erase'][+k-1]);
   else if(k==='escape'){ setTool('select'); sel=null; updatePanel(true); $('#buildmenu').hidden=true; }
   else if(k==='f') cycleSpeed();
+  else if(k==='l') cycleBright();
   else if(k==='q') rotateBy(Math.PI/4); else if(k==='e') rotateBy(-Math.PI/4);
   else if(k==='+'||k==='=') zoomBy(1.15);
   else if(k==='-') zoomBy(1/1.15);
@@ -1242,6 +1255,7 @@ addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 addEventListener('blur',()=>keys.clear());
 $('#btn-rotl').onclick=()=>rotateBy(Math.PI/4);
 $('#btn-rotr').onclick=()=>rotateBy(-Math.PI/4);
+$('#btn-bright').onclick=cycleBright;
 
 /* =========================================================
    UI

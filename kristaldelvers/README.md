@@ -28,6 +28,7 @@ Open `index.html` in een browser, meer is niet nodig. Het werkt met muis en toet
 | Camera | rechts slepen / WASD / pijltjes | slepen |
 | Zoom | scrollwiel / + - | knijpen |
 | Camera draaien | Q / E / knoppen rechts | twee vingers draaien |
+| Helderheid (3 standen) | L / zonnetje rechts | zonnetje rechts |
 | Meerdere muren markeren | links slepen met Boren | — |
 | Gereedschap | 1–5 | toolbar |
 | Pauze / snelheid | spatie / F | knoppen rechtsboven |
