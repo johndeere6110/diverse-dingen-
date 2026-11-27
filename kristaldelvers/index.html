@@ -186,7 +186,7 @@ button:focus-visible{outline:2px solid var(--hazard);outline-offset:2px}
       <div id="missions"></div>
     </div>
     <div class="howto">
-      <div><h4>Opdrachten geven</h4>Markeer muren met <b>Boren</b> en puin met <b>Ruimen</b>. Delvers kiezen zelf de dichtstbijzijnde klus en brengen kristallen en erts naar je kamp.</div>
+      <div><h4>Opdrachten geven</h4>Markeer muren met <b>Boren</b> en puin met <b>Ruimen</b>. Zonder opdracht boren en ruimen delvers zelf (in te stellen via ☰), en ze brengen kristallen en erts naar je kamp.</div>
       <div><h4>Voertuigen</h4>Bouw een <b>Voertuigdok</b>. Een delver stapt vanzelf in de <b>Boormachine</b> (snel, kan door harde rots) of de <b>Transportwagen</b> (neemt 4 dingen tegelijk mee).</div>
       <div><h4>Besturing</h4>Muis: klik voor actie, rechts slepen of WASD om te kijken, scrollen om te zoomen, Q/E om te draaien, L voor helderheid. Touch: tikken, slepen, knijpen om te zoomen en met twee vingers draaien. Het zonnetje rechts regelt de helderheid.</div>
       <div><h4>Gevaren</h4>Brokkelsteen kan instorten. Zonder Luchtzuiveraar loopt de zuurstof leeg. Rotskruipers stelen kristallen, en daartegen helpt een Wachttoren.</div>
@@ -430,6 +430,7 @@ function newGame(mi){
   $('#pausebanner').hidden=true; $('#btn-speed').textContent='1×';
   $('#hint').hidden=!m.tutorial;
   updateHint(true);
+  if(autoCfg.drill!=='off'||autoCfg.clear) toast('Je delvers boren en ruimen zelf. Instellen via het menu ☰.');
 }
 
 function addMiner(x,y){
@@ -525,6 +526,29 @@ function drillStand(i,dist){ const x=i%G.W,y=(i/G.W)|0; let best=-1,bd=1e9;
   for(const d of DIRS4){ const nx=x+d[0],ny=y+d[1]; if(!inb(nx,ny)) continue; const n=idx(nx,ny); if(dist[n]>=0&&dist[n]<bd){bd=dist[n];best=n;} }
   return best; }
 
+/* ---------- self-directed work: idle units drill and clear on their own ---------- */
+const AUTO_DRILL=['off','veins','all'], AUTO_DRILL_NAME={off:'Uit',veins:'Alleen aders',all:'Alles'};
+let autoCfg={clear:true,drill:'all'};
+try{ const a=JSON.parse(localStorage.getItem('kristaldelvers.auto')); if(a&&AUTO_DRILL.includes(a.drill)) autoCfg={clear:!!a.clear,drill:a.drill}; }catch(e){}
+function saveAuto(){ try{ localStorage.setItem('kristaldelvers.auto',JSON.stringify(autoCfg)); }catch(e){} }
+function frontier(i){ const x=i%G.W,y=(i/G.W)|0; for(const d of DIRS4){ const nx=x+d[0],ny=y+d[1]; if(inb(nx,ny)&&!G.rev[idx(nx,ny)]) return true; } return false; }
+function autoJob(dist,vehicle){
+  let best=null,bs=1e9;
+  if(autoCfg.drill!=='off') for(let i=0;i<G.t.length;i++){ const v=G.t[i];
+    if(!G.rev[i]||!isWall(v)||v===SOLID||G.marks.has(i)) continue;
+    if(autoCfg.drill==='veins'&&v!==CRYSTAL&&v!==ORE) continue;
+    if(!vehicle&&!canDrillLevel(i)) continue;
+    const s=drillStand(i,dist); if(s<0) continue;
+    let sc=dist[s]+(v===CRYSTAL?10:v===ORE?13:18);
+    if(v===HARD) sc+=vehicle?-3:4;
+    if(frontier(i)) sc-=3;
+    if(sc<bs){ bs=sc; best={type:'drill',key:'d'+i,idx:i,stand:s,auto:true}; } }
+  if(autoCfg.clear&&!vehicle) for(let i=0;i<G.t.length;i++){ if(G.t[i]!==RUBBLE||!G.rev[i]||G.marks.has(i)||dist[i]<0) continue;
+    const sc=dist[i]+16; if(sc<bs){ bs=sc; best={type:'clear',key:'c'+i,idx:i,stand:i,auto:true}; } }
+  return best?{job:best,score:bs}:null;
+}
+function takeAuto(job){ if(job.auto){ G.marks.set(job.idx,job.type); G.marksDirty=true; } }
+
 function think(mn){
   const start=tileOfE(mn), {dist,par}=bfs(start);
   let best=null,bs=1e9;
@@ -540,7 +564,8 @@ function think(mn){
     if(dist[i]>=0){ const sc=dist[i]-5; if(sc<bs){bs=sc;best={type:'board',key,vid:v.id,stand:i};} } }
   if(hasStore) for(const it of G.items){ if(it.carriedBy) continue; const key='i'+it.id; if(claimed(key,mn)) continue; const i=tileOfE(it);
     if(!G.rev[i]||dist[i]<0) continue; const sc=dist[i]+(it.type==='crystal'?-1:1); if(sc<bs){bs=sc;best={type:'carry',key,item:it,stand:i};} }
-  if(best){ const p=pathFrom(par,start,best.stand); if(!p) return; claim(best.key,mn); mn.job=best; mn.path=p; mn.state='walk'; }
+  const a=autoJob(dist,false); if(a&&a.score<bs){ best=a.job; bs=a.score; }
+  if(best){ const p=pathFrom(par,start,best.stand); if(!p) return; takeAuto(best); claim(best.key,mn); mn.job=best; mn.path=p; mn.state='walk'; }
 }
 function nearestStore(u){
   const start=tileOfE(u), {dist,par}=bfs(start); let best=null,bd=1e9;
@@ -625,7 +650,8 @@ function vThinkDrill(v){
   const start=tileOfE(v), {dist,par}=bfs(start); let best=null,bs=1e9;
   for(const [i,kind] of G.marks){ if(kind!=='drill') continue; const key='d'+i; if(claimed(key,v)) continue;
     const s=drillStand(i,dist); if(s<0) continue; const sc=dist[s]-(G.t[i]===HARD?2:0); if(sc<bs){bs=sc;best={type:'drill',key,idx:i,stand:s};} }
-  if(best){ const p=pathFrom(par,start,best.stand); if(!p) return; claim(best.key,v); v.job=best; v.path=p; v.state='walk'; }
+  if(!best){ const a=autoJob(dist,true); if(a) best=a.job; }
+  if(best){ const p=pathFrom(par,start,best.stand); if(!p) return; takeAuto(best); claim(best.key,v); v.job=best; v.path=p; v.state='walk'; }
 }
 function vThinkCart(v){
   const spec=VT.cart, start=tileOfE(v), {dist,par}=bfs(start);
@@ -1346,7 +1372,7 @@ function toast(text,kind){ const box=$('#toasts'); const d=document.createElemen
   while(box.children.length>3) box.firstChild.remove(); setTimeout(()=>d.remove(),4200); }
 
 const HINTS=[
-  {c:()=>true, t:'Kies Boren en tik op een muur die aan je kamp grenst. Je delvers gaan vanzelf aan de slag. De glinsterende cyaan muren zijn kristaladers. Sleep om rond te kijken en draai de camera met twee vingers of Q/E.'},
+  {c:()=>true, t:'Je delvers boren en ruimen zelf, kristaladers eerst. Wil je ze sturen? Kies Boren en tik op een muur. Jouw markeringen gaan voor. De glinsterende cyaan muren zijn kristaladers. Sleep om rond te kijken en draai de camera met twee vingers of Q/E.'},
   {c:()=>G.stats.drilled>=1, t:'Delvers sjouwen kristallen en erts vanzelf naar het Basiskamp. Puin kun je met Ruimen opruimen. Dat levert erts op en daarna kun je er bouwen.'},
   {c:()=>G.stats.drilled>=3&&G.res.ore>=4, t:'Houd de O₂-meter in de gaten. Bouw een Luchtzuiveraar (6 erts, 3 kristal) voordat de lucht op is.'},
   {c:()=>countBuilt('air')>0||G.time>240, t:'Tik op het Basiskamp om extra delvers te teleporteren. Meer handen betekent sneller boren, maar ook meer lucht nodig.'},
@@ -1372,8 +1398,12 @@ function cycleSpeed(){ if(!G) return; G.speed=G.speed===1?2:G.speed===2?3:1; $('
 $('#btn-pause').onclick=()=>{Snd.init();togglePause();};
 $('#btn-speed').onclick=()=>{Snd.init();cycleSpeed();};
 $('#btn-sound').onclick=()=>{ Snd.init(); Snd.on=!Snd.on; $('#btn-sound').style.opacity=Snd.on?1:.4; };
-$('#btn-menu').onclick=()=>{ if(!G) return; if(!G.paused) togglePause(); showModal(`<h2>Gepauzeerd</h2><p>${G.m.name}: ${G.res.crystal} van ${G.m.target} kristallen, speeltijd ${fmtTime(G.time)}.</p>
-  <div class="row"><button class="btn primary big" data-m="resume">Verder spelen</button><button class="btn big" data-m="restart">Opnieuw</button><button class="btn big" data-m="menu">Hoofdmenu</button></div>`); };
+function showMenu(){ showModal(`<h2>Gepauzeerd</h2><p>${G.m.name}: ${G.res.crystal} van ${G.m.target} kristallen, speeltijd ${fmtTime(G.time)}.</p>
+  <div class="eyebrow">Delvers werken zelf</div>
+  <div class="row"><button class="btn big" data-m="auto-drill">Zelf boren: <b>${AUTO_DRILL_NAME[autoCfg.drill]}</b></button><button class="btn big" data-m="auto-clear">Puin zelf ruimen: <b>${autoCfg.clear?'Aan':'Uit'}</b></button></div>
+  <p style="font-size:12px">Jouw eigen markeringen gaan altijd voor. Vrije delvers kiezen zelf een klus, kristaladers eerst.</p>
+  <div class="row"><button class="btn primary big" data-m="resume">Verder spelen</button><button class="btn big" data-m="restart">Opnieuw</button><button class="btn big" data-m="menu">Hoofdmenu</button></div>`); }
+$('#btn-menu').onclick=()=>{ if(!G) return; if(!G.paused) togglePause(); showMenu(); };
 
 /* ---------- screens ---------- */
 function renderMissions(){
@@ -1396,6 +1426,8 @@ function briefing(mi){
 function showModal(html){ $('#modal').innerHTML=html; $('#screen-modal').hidden=false; }
 $('#modal').addEventListener('click',e=>{ const b=e.target.closest('[data-m]'); if(!b) return; Snd.init(); Snd.play('click'); const a=b.dataset.m;
   if(a==='go'){ newGame(+b.dataset.mi); }
+  else if(a==='auto-drill'){ autoCfg.drill=AUTO_DRILL[(AUTO_DRILL.indexOf(autoCfg.drill)+1)%AUTO_DRILL.length]; saveAuto(); showMenu(); }
+  else if(a==='auto-clear'){ autoCfg.clear=!autoCfg.clear; saveAuto(); showMenu(); }
   else if(a==='resume'){ $('#screen-modal').hidden=true; if(G&&G.paused) togglePause(); }
   else if(a==='restart'){ newGame(G.mi); }
   else if(a==='next'){ newGame(G.mi+1); }

@@ -5,7 +5,8 @@ Een origineel ondergronds mijnbouw-strategiespel in 3D voor de browser (three.js
 Open `index.html` in een browser, meer is niet nodig. Het werkt met muis en toetsenbord en op een touchscreen.
 
 ## Spelen
-- **Boren**: markeer muren. Delvers pakken zelf de dichtstbijzijnde klus.
+- **Zelf werken**: zonder opdracht boren delvers zelf (kristaladers eerst) en ruimen ze puin op. In te stellen via het menu: Zelf boren Uit / Alleen aders / Alles, Puin zelf ruimen Aan / Uit.
+- **Boren**: markeer muren. Jouw markeringen gaan altijd voor.
 - **Ruimen**: puin opruimen levert erts op en maakt de vloer bebouwbaar.
 - **Bouwen**: Opslagdepot, Luchtzuiveraar, Werkplaats (Turboboor), Voertuigdok, Wachttoren, Lichtmast.
 - **Voertuigen** (via het Voertuigdok): de Boormachine boort 3× zo snel en kan door harde rots. De Transportwagen rijdt snel en neemt 4 dingen tegelijk mee. Een vrije delver stapt vanzelf in.
