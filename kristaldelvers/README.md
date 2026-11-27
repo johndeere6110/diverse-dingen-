@@ -9,7 +9,13 @@ Open `index.html` in een browser, meer is niet nodig. Het werkt met muis en toet
 - **Boren**: markeer muren. Jouw markeringen gaan altijd voor.
 - **Ruimen**: puin opruimen levert erts op en maakt de vloer bebouwbaar.
 - **Bouwen**: Opslagdepot, Luchtzuiveraar, Werkplaats (Turboboor), Voertuigdok, Wachttoren, Lichtmast.
-- **Voertuigen** (via het Voertuigdok): de Boormachine boort 3× zo snel en kan door harde rots. De Transportwagen rijdt snel en neemt 4 dingen tegelijk mee. Een vrije delver stapt vanzelf in.
+- **Voertuigen** (via het Voertuigdok, een vrije delver stapt vanzelf in):
+  - Boormachine: boort 3× zo snel, ook harde rots
+  - Puinschuiver: ruimt puin in een paar tellen
+  - Transportwagen: snel, 4 stuks lading
+  - Zwaar Dok (uitbreiding van het Voertuigdok) ontgrendelt:
+    - Rotsvreter: zware boortank, 6× zo snel
+    - Kristaltruck: zesbaks-vrachtwagen, 8 stuks lading
 - **Kies**: selecteer een delver en tik op een doel om die delver direct te sturen.
 - Doel per missie: verzamel genoeg energiekristallen voordat de zuurstof op is.
 

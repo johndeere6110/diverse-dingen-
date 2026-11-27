@@ -187,7 +187,7 @@ button:focus-visible{outline:2px solid var(--hazard);outline-offset:2px}
     </div>
     <div class="howto">
       <div><h4>Opdrachten geven</h4>Markeer muren met <b>Boren</b> en puin met <b>Ruimen</b>. Zonder opdracht boren en ruimen delvers zelf (in te stellen via ☰), en ze brengen kristallen en erts naar je kamp.</div>
-      <div><h4>Voertuigen</h4>Bouw een <b>Voertuigdok</b>. Een delver stapt vanzelf in de <b>Boormachine</b> (snel, kan door harde rots) of de <b>Transportwagen</b> (neemt 4 dingen tegelijk mee).</div>
+      <div><h4>Voertuigen</h4>Bouw een <b>Voertuigdok</b> voor de <b>Boormachine</b>, <b>Puinschuiver</b> en <b>Transportwagen</b>. Breid het uit tot <b>Zwaar Dok</b> voor de <b>Rotsvreter</b> en de <b>Kristaltruck</b>. Een vrije delver stapt vanzelf in.</div>
       <div><h4>Besturing</h4>Muis: klik voor actie, rechts slepen of WASD om te kijken, scrollen om te zoomen, Q/E om te draaien, L voor helderheid. Touch: tikken, slepen, knijpen om te zoomen en met twee vingers draaien. Het zonnetje rechts regelt de helderheid.</div>
       <div><h4>Gevaren</h4>Brokkelsteen kan instorten. Zonder Luchtzuiveraar loopt de zuurstof leeg. Rotskruipers stelen kristallen, en daartegen helpt een Wachttoren.</div>
     </div>
@@ -226,16 +226,20 @@ const BT = {
   depot: {name:'Opslagdepot', w:1,h:1, cost:{ore:4,crystal:0}, store:1, light:4, lc:0xffd9a0, desc:'Extra afleverpunt, scheelt looptijd.'},
   air:   {name:'Luchtzuiveraar', w:1,h:1, cost:{ore:6,crystal:3}, light:4, lc:0xa8c8ff, desc:'Levert lucht voor 5 delvers.'},
   shop:  {name:'Werkplaats', w:1,h:1, cost:{ore:8,crystal:0}, light:4, lc:0xffd9a0, desc:'Ontgrendelt de Turboboor voor harde rots.'},
-  garage:{name:'Voertuigdok', w:1,h:1, cost:{ore:8,crystal:1}, light:4.5, lc:0xffe2b8, desc:'Bouwt de Boormachine en de Transportwagen.'},
+  garage:{name:'Voertuigdok', w:1,h:1, cost:{ore:8,crystal:1}, light:4.5, lc:0xffe2b8, desc:'Bouwt voertuigen. Uit te breiden tot Zwaar Dok voor de grote machines.'},
   tower: {name:'Wachttoren', w:1,h:1, cost:{ore:5,crystal:2}, light:4.5, lc:0x7ff7ea, desc:'Zapt rotskruipers binnen 4,5 vakken.'},
   lamp:  {name:'Lichtmast', w:1,h:1, cost:{ore:2,crystal:0}, light:7.5, lc:0xfff0c8, desc:'Verlicht een groot stuk grot.'},
 };
 const BUILD_ORDER = ['depot','air','shop','garage','tower','lamp'];
 const VT = {
-  drill:{name:'Boormachine', cost:{ore:10,crystal:2}, speed:1.9, desc:'Boort 3× zo snel, ook door harde rots.'},
-  cart: {name:'Transportwagen', cost:{ore:8,crystal:1}, speed:3.6, cap:4, desc:'Rijdt snel en neemt 4 dingen tegelijk mee.'},
+  drill:   {name:'Boormachine', cost:{ore:10,crystal:2}, speed:1.9, drill:3, desc:'Boort 3× zo snel, ook door harde rots.'},
+  dozer:   {name:'Puinschuiver', cost:{ore:8,crystal:1}, speed:2.6, clear:0.7, desc:'Schuift puin in een paar tellen weg. Elk hoopje levert erts op.'},
+  cart:    {name:'Transportwagen', cost:{ore:8,crystal:1}, speed:3.6, cap:4, desc:'Rijdt snel en neemt 4 dingen tegelijk mee.'},
+  bigdrill:{name:'Rotsvreter', cost:{ore:16,crystal:3}, speed:1.3, drill:6, heavy:1, size:1.5, desc:'Zware boortank met twee boren: 6× zo snel als een delver.'},
+  hauler:  {name:'Kristaltruck', cost:{ore:14,crystal:2}, speed:2.7, cap:8, heavy:1, size:1.45, desc:'Zesbaks-vrachtwagen die 8 dingen tegelijk meeneemt.'},
 };
-const TELEPORT_COST = 4, TURBO_COST = {ore:5, crystal:2}, MAX_MINERS = 14, MAX_VEHICLES = 6;
+const HEAVY_DOCK_COST={ore:12,crystal:2};
+const TELEPORT_COST = 4, TURBO_COST = {ore:5, crystal:2}, MAX_MINERS = 14, MAX_VEHICLES = 8;
 
 const MISSIONS = [
   {name:'Eerste Schacht', brief:'Een rustige proefmijn vlak onder Grauwdal. Leer boren, sjouwen en bouwen.', w:34,h:26, seed:1201, target:10, miners:3, ore:6, hard:0.12, solid:0.10, caves:6, cv:7, ov:7, lava:0, water:1, cr:null, o2:0.022, lost:0, tutorial:true},
@@ -456,7 +460,7 @@ function buildingAt(i){ const id=G.bmap[i]; return id>=0?buildingById(id):null; 
 function countBuilt(type){return G.buildings.filter(b=>b.built&&b.type===type).length;}
 function canAfford(c){return G.res.ore>=(c.ore||0)&&G.res.crystal>=(c.crystal||0);}
 function pay(c){G.res.ore-=(c.ore||0);G.res.crystal-=(c.crystal||0);}
-function hasDrillVehicle(){ return G.vehicles.some(v=>v.type==='drill'); }
+function hasDrillVehicle(){ return G.vehicles.some(v=>VT[v.type].drill); }
 
 /* ---------- reveal & terrain changes ---------- */
 function revealFrom(start,silent){
@@ -592,6 +596,7 @@ function arrive(mn){
       else mn.state='idle'; break; }
   }
 }
+function clearRubble(i,u){ G.t[i]=FLOOR; G.marks.delete(i); G.terrainDirty=true; G.marksDirty=true; G.stats.cleared++; spawnItem('ore',i%G.W,(i/G.W)|0); burst(i%G.W+0.5,((i/G.W)|0)+0.5,'#8a7462',10,0.3); }
 function collect(it,u){
   G.res[it.type]++; G.items=G.items.filter(o=>o!==it);
   if(it.type==='crystal'){ G.stats.collected++; Snd.play('crystal'); floatText(u.x,u.y,'+1','#5ff3e4'); } else { Snd.play('ore'); floatText(u.x,u.y,'+1','#e8873a'); }
@@ -626,7 +631,7 @@ function updMiner(mn,dt){
     if(j.type==='clear'&&Math.random()<dt*6) spark(mn.x,mn.y,0.1,'#8a7462');
     if(mn.workT>=mn.workMax){
       if(j.type==='drill') drillOut(j.idx);
-      else if(j.type==='clear'){ G.t[j.idx]=FLOOR; G.marks.delete(j.idx); G.terrainDirty=true; G.marksDirty=true; G.stats.cleared++; spawnItem('ore',j.idx%G.W,(j.idx/G.W)|0); burst(mn.x,mn.y,'#8a7462',8,0.4); }
+      else if(j.type==='clear') clearRubble(j.idx,mn);
       releaseKey(j.key); mn.job=null; mn.state='idle'; mn.think=0;
     }
   }
@@ -640,11 +645,12 @@ function updVehicle(v,dt){
   if(v.job&&!jobValid(v)) dropJob(v);
   const spec=VT[v.type];
   if(v.state==='wait'){ v.tt-=dt; if(v.tt<=0) v.state='idle'; return; }
-  if(v.state==='idle'){ v.think-=dt; if(v.think>0) return; v.think=0.4; if(v.type==='drill') vThinkDrill(v); else vThinkCart(v); return; }
+  if(v.state==='idle'){ v.think-=dt; if(v.think>0) return; v.think=0.4; if(spec.drill) vThinkDrill(v); else if(spec.clear) vThinkClear(v); else vThinkCart(v); return; }
   if(v.state==='walk'){ if(followPath(v,spec.speed,dt)) vArrive(v); return; }
-  if(v.state==='work'){ const j=v.job; v.workT+=dt; Snd.play('bigdrill');
-    if(Math.random()<dt*22){ const tx=j.idx%G.W+0.5,ty=((j.idx/G.W)|0)+0.5; spark(v.x*0.3+tx*0.7,v.y*0.3+ty*0.7,0.3,Math.random()<0.6?'#ffd55e':'#9a8572'); }
-    if(v.workT>=v.workMax){ drillOut(j.idx); releaseKey(j.key); v.job=null; v.state='idle'; v.think=0; } }
+  if(v.state==='work'){ const j=v.job; v.workT+=dt;
+    if(j.type==='clear'){ Snd.play('drill'); if(Math.random()<dt*18) spark(v.x+Math.cos(v.dir)*0.4,v.y+Math.sin(v.dir)*0.4,0.15,'#8a7462'); }
+    else { Snd.play('bigdrill'); if(Math.random()<dt*22){ const tx=j.idx%G.W+0.5,ty=((j.idx/G.W)|0)+0.5; spark(v.x*0.3+tx*0.7,v.y*0.3+ty*0.7,0.3,Math.random()<0.6?'#ffd55e':'#9a8572'); } }
+    if(v.workT>=v.workMax){ if(j.type==='clear') clearRubble(j.idx,v); else drillOut(j.idx); releaseKey(j.key); v.job=null; v.state='idle'; v.think=0; } }
 }
 function vThinkDrill(v){
   const start=tileOfE(v), {dist,par}=bfs(start); let best=null,bs=1e9;
@@ -653,8 +659,14 @@ function vThinkDrill(v){
   if(!best){ const a=autoJob(dist,true); if(a) best=a.job; }
   if(best){ const p=pathFrom(par,start,best.stand); if(!p) return; takeAuto(best); claim(best.key,v); v.job=best; v.path=p; v.state='walk'; }
 }
+function vThinkClear(v){
+  const start=tileOfE(v), {dist,par}=bfs(start); let best=null,bs=1e9;
+  for(const [i,kind] of G.marks){ if(kind!=='clear') continue; const key='c'+i; if(claimed(key,v)||dist[i]<0) continue; if(dist[i]<bs){bs=dist[i];best={type:'clear',key,idx:i,stand:i};} }
+  if(!best&&autoCfg.clear) for(let i=0;i<G.t.length;i++){ if(G.t[i]!==RUBBLE||!G.rev[i]||G.marks.has(i)||dist[i]<0) continue; if(dist[i]<bs){bs=dist[i];best={type:'clear',key:'c'+i,idx:i,stand:i,auto:true};} }
+  if(best){ const p=pathFrom(par,start,best.stand); if(!p) return; takeAuto(best); claim(best.key,v); v.job=best; v.path=p; v.state='walk'; }
+}
 function vThinkCart(v){
-  const spec=VT.cart, start=tileOfE(v), {dist,par}=bfs(start);
+  const spec=VT[v.type], start=tileOfE(v), {dist,par}=bfs(start);
   const hasStore=storageTiles().some(([i])=>dist[i]>=0);
   if(!hasStore) return;
   if(v.cargo.length<spec.cap){
@@ -669,7 +681,8 @@ function vArrive(v){
   const j=v.job; if(!j){ v.state='idle'; return; }
   switch(j.type){
     case 'move': v.job=null; v.state='wait'; v.tt=6; break;
-    case 'drill': v.state='work'; v.workT=0; v.workMax=INFO[G.t[j.idx]].time/3/(G.turbo?1.3:1); faceTo(v,j.idx); break;
+    case 'drill': v.state='work'; v.workT=0; v.workMax=INFO[G.t[j.idx]].time/VT[v.type].drill/(G.turbo?1.3:1); faceTo(v,j.idx); break;
+    case 'clear': v.state='work'; v.workT=0; v.workMax=VT[v.type].clear; break;
     case 'carry': { const it=j.item; releaseKey(j.key); it.carriedBy=v.id; v.cargo.push(it); v.job=null; v.state='idle'; v.think=0; Snd.play('pick'); break; }
     case 'deliver': { for(const it of v.cargo) collect(it,v); v.cargo=[]; v.job=null; v.state='idle'; v.think=0.3; break; }
   }
@@ -682,7 +695,7 @@ function exitVehicle(v){
   v.driver=0; v.locked=true;
 }
 function buildVehicle(type,garage){
-  const spec=VT[type]; if(!canAfford(spec.cost)||G.vehicles.length>=MAX_VEHICLES) return;
+  const spec=VT[type]; if(!canAfford(spec.cost)||G.vehicles.length>=MAX_VEHICLES||(spec.heavy&&!garage.heavy)) return;
   pay(spec.cost); const c=bCenter(garage); const v=addVehicle(type,c.x,c.y);
   burst(c.x,c.y,'#ffd55e',20,0.5); Snd.play('build'); toast(spec.name+' staat klaar. Een delver stapt zo in.','good'); return v;
 }
@@ -713,11 +726,13 @@ function commandVehicle(v,i){
   if(v.state==='stun') return;
   const start=tileOfE(v), {dist,par}=bfs(start), t=G.t[i];
   let job=null;
-  if(v.type==='drill'&&isWall(t)&&t!==SOLID&&G.rev[i]){ const s=drillStand(i,dist); if(s<0){ toast('Deze muur is niet bereikbaar.','warn'); return; }
+  const spec=VT[v.type], it=G.items.find(o=>!o.carriedBy&&tileOfE(o)===i);
+  if(spec.drill&&isWall(t)&&t!==SOLID&&G.rev[i]){ const s=drillStand(i,dist); if(s<0){ toast('Deze muur is niet bereikbaar.','warn'); return; }
     G.marks.set(i,'drill'); G.marksDirty=true; job={type:'drill',key:'d'+i,idx:i,stand:s}; }
-  else if(v.type==='cart'&&v.cargo.length<VT.cart.cap&&dist[i]>=0&&G.items.some(o=>!o.carriedBy&&tileOfE(o)===i)){ const it=G.items.find(o=>!o.carriedBy&&tileOfE(o)===i); job={type:'carry',key:'i'+it.id,item:it,stand:i}; }
+  else if(spec.clear&&t===RUBBLE&&dist[i]>=0){ G.marks.set(i,'clear'); G.marksDirty=true; job={type:'clear',key:'c'+i,idx:i,stand:i}; }
+  else if(spec.cap&&it&&v.cargo.length<spec.cap&&dist[i]>=0){ job={type:'carry',key:'i'+it.id,item:it,stand:i}; }
   else if(walkable(i)&&dist[i]>=0) job={type:'move',stand:i};
-  else { toast(v.type==='cart'?'De Transportwagen kan niet boren.':'Daar kan de '+VT[v.type].name+' niet komen.','warn'); return; }
+  else { toast(isWall(t)&&!spec.drill?'De '+spec.name+' kan niet boren.':'Daar kan de '+spec.name+' niet komen.','warn'); return; }
   assign(v,job,par,start);
 }
 function assign(u,job,par,start){
@@ -979,23 +994,46 @@ function makeMiner(mn){
   g.userData=u; return g;
 }
 function makeVehicle(v){
-  const M=R.M,Gm=R.G,g=new THREE.Group(),u={};
-  if(v.type==='drill'){
+  const M=R.M,Gm=R.G,g=new THREE.Group(),u={}, T=v.type;
+  const lamps=(x,y,z)=>{ mk(Gm.sph,M.lampGlow,-x,y,z,0.035,0.035,0.035,g); mk(Gm.sph,M.lampGlow,x,y,z,0.035,0.035,0.035,g); };
+  const wheels=(list,r)=>{ u.wheels=[]; for(const [x,z] of list){ const w=mk(Gm.cyl,M.tyre,x,r,z,r,0.08,r,g); w.rotation.z=Math.PI/2; u.wheels.push(w); } };
+  let dy=0.5, dz=0;
+  if(T==='drill'){
     mk(Gm.box,M.tyre,-0.2,0.08,0,0.14,0.16,0.78,g); mk(Gm.box,M.tyre,0.2,0.08,0,0.14,0.16,0.78,g);
     mk(Gm.box,M.yellow,0,0.27,-0.05,0.38,0.22,0.54,g); mk(Gm.box,M.hazard,0,0.39,-0.05,0.385,0.03,0.545,g);
     mk(Gm.box,M.glass,0,0.48,-0.14,0.27,0.17,0.22,g); mk(Gm.box,M.darkMetal,0,0.27,0.3,0.14,0.12,0.2,g);
-    u.bit=mk(Gm.cone,M.metal,0,0.27,0.56,0.14,0.38,0.14,g); u.bit.rotation.x=Math.PI/2;
-    mk(Gm.sph,M.lampGlow,-0.13,0.36,0.23,0.035,0.035,0.035,g); mk(Gm.sph,M.lampGlow,0.13,0.36,0.23,0.035,0.035,0.035,g);
-  } else {
-    mk(Gm.box,M.darkMetal,0,0.17,0,0.44,0.1,0.82,g);
-    u.wheels=[]; for(const [x,z] of [[-0.25,0.27],[0.25,0.27],[-0.25,-0.27],[0.25,-0.27]]){ const w=mk(Gm.cyl,M.tyre,x,0.11,z,0.11,0.08,0.11,g); w.rotation.z=Math.PI/2; u.wheels.push(w); }
+    u.bits=[mk(Gm.cone,M.metal,0,0.27,0.56,0.14,0.38,0.14,g)]; lamps(0.13,0.36,0.23); dy=0.56; dz=-0.14;
+  } else if(T==='dozer'){
+    mk(Gm.box,M.tyre,-0.2,0.08,-0.05,0.13,0.16,0.66,g); mk(Gm.box,M.tyre,0.2,0.08,-0.05,0.13,0.16,0.66,g);
+    mk(Gm.box,M.orange,0,0.26,-0.08,0.36,0.2,0.5,g); mk(Gm.box,M.glass,0,0.45,-0.16,0.26,0.18,0.24,g);
+    mk(Gm.box,M.darkMetal,0,0.4,-0.16,0.3,0.02,0.28,g);
+    mk(Gm.box,M.metal,-0.14,0.2,0.27,0.04,0.04,0.3,g); mk(Gm.box,M.metal,0.14,0.2,0.27,0.04,0.04,0.3,g);
+    u.blade=mk(Gm.box,M.yellow,0,0.14,0.43,0.62,0.2,0.05,g); mk(Gm.box,M.hazard,0,0.21,0.457,0.62,0.05,0.01,g);
+    mk(Gm.cyl,M.darkMetal,0.12,0.45,-0.28,0.025,0.25,0.025,g); lamps(0.12,0.35,0.18); dy=0.52; dz=-0.16;
+  } else if(T==='cart'){
+    mk(Gm.box,M.darkMetal,0,0.17,0,0.44,0.1,0.82,g); wheels([[-0.25,0.27],[0.25,0.27],[-0.25,-0.27],[0.25,-0.27]],0.11);
     mk(Gm.box,M.orange,0,0.36,0.29,0.42,0.28,0.22,g); mk(Gm.box,M.glass,0,0.42,0.405,0.32,0.11,0.02,g);
     mk(Gm.box,M.orange,0,0.29,-0.39,0.44,0.14,0.03,g); mk(Gm.box,M.orange,-0.215,0.29,-0.12,0.02,0.14,0.55,g); mk(Gm.box,M.orange,0.215,0.29,-0.12,0.02,0.14,0.55,g);
-    mk(Gm.sph,M.lampGlow,-0.14,0.36,0.41,0.03,0.03,0.03,g); mk(Gm.sph,M.lampGlow,0.14,0.36,0.41,0.03,0.03,0.03,g);
-    u.cargo=new THREE.Group(); u.cargo.position.set(0,0.3,-0.12); g.add(u.cargo); u.cargoSig='';
+    lamps(0.14,0.36,0.41); u.cargo=new THREE.Group(); u.cargo.position.set(0,0.3,-0.12); g.add(u.cargo); dy=0.5; dz=0.27;
+  } else if(T==='bigdrill'){
+    mk(Gm.box,M.tyre,-0.3,0.1,-0.02,0.18,0.2,0.92,g); mk(Gm.box,M.tyre,0.3,0.1,-0.02,0.18,0.2,0.92,g);
+    for(const z of [-0.36,-0.12,0.12,0.36]){ mk(Gm.cyl,M.darkMetal,-0.3,0.1,z,0.07,0.19,0.07,g).rotation.z=Math.PI/2; mk(Gm.cyl,M.darkMetal,0.3,0.1,z,0.07,0.19,0.07,g).rotation.z=Math.PI/2; }
+    mk(Gm.box,M.yellow,0,0.33,-0.06,0.46,0.26,0.66,g); mk(Gm.box,M.hazard,0,0.47,-0.06,0.465,0.03,0.665,g);
+    mk(Gm.box,M.darkMetal,0,0.55,-0.25,0.34,0.14,0.24,g); mk(Gm.box,M.glass,0,0.6,-0.12,0.3,0.12,0.02,g);
+    mk(Gm.box,M.darkMetal,0,0.32,0.33,0.4,0.18,0.16,g);
+    u.bits=[mk(Gm.cone,M.metal,-0.11,0.32,0.58,0.12,0.36,0.12,g),mk(Gm.cone,M.metal,0.11,0.32,0.58,0.12,0.36,0.12,g)];
+    mk(Gm.cyl,M.darkMetal,-0.17,0.6,-0.36,0.03,0.3,0.03,g); mk(Gm.cyl,M.darkMetal,0.17,0.6,-0.36,0.03,0.3,0.03,g);
+    lamps(0.16,0.44,0.26); dy=0.64; dz=-0.25;
+  } else {
+    mk(Gm.box,M.darkMetal,0,0.18,-0.04,0.5,0.1,1.16,g); wheels([[-0.27,0.4],[0.27,0.4],[-0.27,-0.12],[0.27,-0.12],[-0.27,-0.38],[0.27,-0.38]],0.12);
+    mk(Gm.box,M.blue,0,0.4,0.42,0.48,0.34,0.24,g); mk(Gm.box,M.glass,0,0.47,0.545,0.38,0.13,0.02,g); mk(Gm.box,M.hazard,0,0.25,0.545,0.48,0.06,0.01,g);
+    mk(Gm.box,M.blue,0,0.3,-0.61,0.5,0.16,0.03,g); mk(Gm.box,M.blue,-0.245,0.3,-0.17,0.02,0.16,0.86,g); mk(Gm.box,M.blue,0.245,0.3,-0.17,0.02,0.16,0.86,g);
+    lamps(0.17,0.4,0.55); u.cargo=new THREE.Group(); u.cargo.position.set(0,0.3,-0.17); g.add(u.cargo); dy=0.6; dz=0.42;
   }
-  u.driver=mk(Gm.hemi,M.helmet,0,v.type==='drill'?0.56:0.5,v.type==='drill'?-0.14:0.27,0.08,0.08,0.08,g);
-  g.scale.setScalar(1.15); g.userData=u; return g;
+  if(u.bits) for(const b of u.bits) b.rotation.x=Math.PI/2;
+  u.cargoSig='';
+  u.driver=mk(Gm.hemi,M.helmet,0,dy,dz,0.08,0.08,0.08,g);
+  g.scale.setScalar(1.15*(VT[T].size||1)); g.userData=u; return g;
 }
 function makeCreature(c){
   const g=new THREE.Group(),u={};
@@ -1053,6 +1091,8 @@ function syncEntities(){
     u.body.scale.y=b.built?1:0.12+0.88*b.progress; u.scaffold.visible=!b.built;
     if(u.ring){ const p=(Math.sin(tm*2.5)+1)/2; u.ring.scale.setScalar(0.4+p*0.08); u.ring.material.opacity=0.5+p*0.5; }
     if(u.beacon) u.beacon.visible=Math.sin(tm*4)>0;
+    if(b.heavy&&!u.heavy){ u.heavy=true; const M=R.M,Gm=R.G; mk(Gm.box,M.yellow,-0.46,0.55,0,0.06,1.1,0.06,u.body); mk(Gm.box,M.yellow,0.46,0.55,0,0.06,1.1,0.06,u.body); mk(Gm.box,M.hazard,0,1.1,0,1.0,0.08,0.1,u.body); u.hook=mk(Gm.box,M.darkMetal,0,0.9,0,0.08,0.3,0.08,u.body); }
+    if(u.hook) u.hook.position.x=Math.sin(tm*0.7)*0.3;
     if(u.fan&&b.built) u.fan.rotation.y=tm*6; if(u.gear&&b.built) u.gear.rotation.z=tm*1.2; if(u.gem){ u.gem.rotation.y=tm*1.5; u.gem.position.y=1.15+Math.sin(tm*2)*0.04; } }
   for(const it of G.items){ if(it.carriedBy||!G.rev[tileOfE(it)]) continue; const g=entMesh('i'+it.id,makeItem,it);
     g.position.set(it.x,Math.sin(tm*3+it.bob)*0.03,it.y); g.userData.m.rotation.y=tm*1.5+it.bob; }
@@ -1066,10 +1106,11 @@ function syncEntities(){
     const s=mn.state==='teleport'?clamp(1-mn.tt/1.5,0.05,1):1; g.scale.set(1.1,1.1*s,1.1); }
   for(const v of G.vehicles){ const g=entMesh('v'+v.id,makeVehicle,v), u=g.userData;
     g.position.set(v.x,0,v.y); g.rotation.y=Math.PI/2-v.dir; u.driver.visible=!!v.driver;
-    if(u.bit) u.bit.rotation.y+=(v.state==='work'?0.9:v.moving?0.15:0);
+    if(u.bits) for(const b of u.bits) b.rotation.y+=(v.state==='work'?0.9:v.moving?0.15:0);
+    if(u.blade) u.blade.position.y=0.14+(v.state==='work'?Math.abs(Math.sin(tm*9))*0.05:0);
     if(u.wheels&&v.moving) for(const w of u.wheels) w.rotation.x+=0.25;
     g.position.y=v.state==='work'?Math.sin(tm*50)*0.01:0; g.rotation.z=v.state==='stun'?Math.sin(tm*10)*0.08:0;
-    if(u.cargo){ const sig=v.cargo.map(c=>c.type[0]).join(''); if(sig!==u.cargoSig){ u.cargo.clear(); v.cargo.forEach((c,k)=>{ const m=resMesh(c.type,1.2); m.position.set((k%2?0.1:-0.1),0.06,(k<2?0.1:-0.12)); u.cargo.add(m); }); u.cargoSig=sig; } } }
+    if(u.cargo){ const sig=v.cargo.map(c=>c.type[0]).join(''); if(sig!==u.cargoSig){ u.cargo.clear(); v.cargo.forEach((c,k)=>{ const m=resMesh(c.type,1.2); m.position.set((k%2?0.1:-0.1),0.06,0.16-Math.floor(k/2)*0.2); u.cargo.add(m); }); u.cargoSig=sig; } } }
   for(const c of G.creatures){ if(!G.rev[tileOfE(c)]) continue; const g=entMesh('c'+c.id,makeCreature,c), u=g.userData;
     let s=1; if(c.state==='emerge') s=0.3+0.7*(1-clamp(c.tt/1.6,0,1)); if(c.state==='burrow') s=clamp(c.tt/1.1,0,1);
     g.position.set(c.x,-(1-s)*0.3,c.y); g.rotation.y=Math.PI/2-c.dir; const w=Math.sin(c.anim*8)*0.06;
@@ -1114,7 +1155,7 @@ function render3d(){
     a[0]=b.x1;a[1]=1.15;a[2]=b.y1; a[3]=(b.x1+b.x2)/2+(Math.random()-0.5)*0.3;a[4]=0.9;a[5]=(b.y1+b.y2)/2+(Math.random()-0.5)*0.3; a[6]=b.x2;a[7]=0.25;a[8]=b.y2;
     l.geometry.attributes.position.needsUpdate=true; l.material.opacity=b.life/0.22; });
   const so=sel&&(sel.kind==='miner'||sel.kind==='creature'||sel.kind==='vehicle')?sel.obj:null;
-  R.selRing.visible=!!so; if(so){ R.selRing.position.set(so.x,0.03,so.y); R.selRing.scale.setScalar(so.kind==='vehicle'?1.6:1); R.selRing.material.color.setHex(so.kind==='creature'?0xff5d4d:0xf2c230); }
+  R.selRing.visible=!!so; if(so){ R.selRing.position.set(so.x,0.03,so.y); R.selRing.scale.setScalar(so.kind==='vehicle'?1.6*(VT[so.type].size||1):1); R.selRing.material.color.setHex(so.kind==='creature'?0xff5d4d:0xf2c230); }
   R.range.visible=!!(sel&&sel.kind==='building'&&sel.obj.type==='tower'); if(R.range.visible){ const c=bCenter(sel.obj); R.range.position.set(c.x,0.05,c.y); }
   R.hover.visible=false; R.ghost.visible=false;
   if(pointerIsMouse&&hoverTile>=0&&!G.over){ const hx=hoverTile%G.W, hy=(hoverTile/G.W)|0;
@@ -1323,10 +1364,11 @@ function vehicleStatus(v){
   if(!v.driver) return v.locked?'Geparkeerd, niemand stapt in':'Wacht op een bestuurder';
   const j=v.job;
   if(j){ if(j.type==='drill') return v.state==='work'?'Boort '+INFO[G.t[j.idx]].name.toLowerCase():'Rijdt naar een muur';
+    if(j.type==='clear') return v.state==='work'?'Schuift puin weg':'Rijdt naar puin';
     if(j.type==='carry') return 'Haalt '+(j.item.type==='crystal'?'een kristal':'erts')+' op';
     if(j.type==='deliver') return 'Brengt lading naar het kamp';
     if(j.type==='move') return 'Rijdt naar de opgegeven plek'; }
-  return v.type==='drill'?'Wacht op muren om te boren':'Zoekt lading';
+  const sp=VT[v.type]; return sp.drill?'Wacht op muren om te boren':sp.clear?'Wacht op puin':'Zoekt lading';
 }
 function updatePanel(force){
   if(!G) return; let html='',sig='';
@@ -1336,7 +1378,7 @@ function updatePanel(force){
       html=`<h3>${o.name}</h3><p>${st}</p><p>Tik op een muur, puin, vloer of een leeg voertuig om ${o.name} daarheen te sturen.</p><div class="row"><button class="btn" data-act="desel">Klaar</button></div>`; } }
     else if(sel.kind==='vehicle'){ if(!G.vehicles.includes(o)) sel=null; else { const st=vehicleStatus(o), d=o.driver?G.miners.find(m=>m.id===o.driver):null;
       sig='v'+o.id+st+(d?d.id:0)+o.cargo.length+o.locked;
-      html=`<h3>${VT[o.type].name}</h3><p>${st}</p><p>${d?'Bestuurder: '+d.name+'.':'Geen bestuurder.'}${o.type==='cart'?' Lading: '+o.cargo.length+'/'+VT.cart.cap+'.':''} ${VT[o.type].desc}</p>
+      html=`<h3>${VT[o.type].name}</h3><p>${st}</p><p>${d?'Bestuurder: '+d.name+'.':'Geen bestuurder.'}${VT[o.type].cap?' Lading: '+o.cargo.length+'/'+VT[o.type].cap+'.':''} ${VT[o.type].desc}</p>
         <div class="row">${o.driver?'<button class="btn" data-act="exit">Uitstappen</button>':o.locked?'<button class="btn primary" data-act="unlock">Laat bemannen</button>':''}<button class="btn" data-act="desel">Klaar</button></div>`; } }
     else if(sel.kind==='creature'){ if(!G.creatures.includes(o)) sel=null; else { sig='c'+o.id+o.hp+o.state;
       html=`<h3>Rotskruiper</h3><p>${o.state==='flee'?'Vlucht terug de wand in':'Op zoek naar kristallen'} · ${o.hp} leven</p><p>Een Wachttoren in de buurt jaagt hem weg.</p>`; } }
@@ -1346,10 +1388,11 @@ function updatePanel(force){
         extra=`<p>${n} van max. ${MAX_MINERS} delvers.</p><div class="row"><button class="btn primary" data-act="tele" ${ok?'':'disabled'}>Teleporteer delver · ${TELEPORT_COST} erts</button></div>`; }
       else if(o.type==='shop'){ extra=G.turbo?'<p>Turboboor actief: alle delvers boren sneller en kunnen harde rots aan.</p>':`<div class="row"><button class="btn primary" data-act="turbo" ${canAfford(TURBO_COST)?'':'disabled'}>Turboboor · ${TURBO_COST.ore} erts, ${TURBO_COST.crystal} kristal</button></div>`; }
       else if(o.type==='garage'){ const full=G.vehicles.length>=MAX_VEHICLES;
-        extra=`<p>${G.vehicles.length} van max. ${MAX_VEHICLES} voertuigen.</p><div class="row">`+Object.entries(VT).map(([k,s])=>`<button class="btn primary" data-act="veh" data-vt="${k}" ${canAfford(s.cost)&&!full?'':'disabled'}>${s.name} · ${s.cost.ore} erts, ${s.cost.crystal} kristal</button>`).join('')+'</div>'; }
+        extra=`<p>${G.vehicles.length} van max. ${MAX_VEHICLES} voertuigen.</p><div class="row">`+Object.entries(VT).filter(([k,s])=>!s.heavy||o.heavy).map(([k,s])=>`<button class="btn primary" data-act="veh" data-vt="${k}" ${canAfford(s.cost)&&!full?'':'disabled'}>${s.name} · ${s.cost.ore} erts, ${s.cost.crystal} kristal</button>`).join('')+'</div>'
+          +(o.heavy?'':`<p>Zwaar Dok: ontgrendelt de Rotsvreter en de Kristaltruck.</p><div class="row"><button class="btn" data-act="heavy" ${canAfford(HEAVY_DOCK_COST)?'':'disabled'}>Uitbreiden tot Zwaar Dok · ${HEAVY_DOCK_COST.ore} erts, ${HEAVY_DOCK_COST.crystal} kristal</button></div>`); }
       else if(o.type==='air'){ extra=`<p>Totaal ${countBuilt('air')*5} plekken lucht voor ${activeMiners().length} delvers.</p>`; }
-      sig='b'+o.id+o.built+Math.round(o.progress*20)+extra.length+G.res.ore+G.res.crystal+G.turbo+G.vehicles.length;
-      html=`<h3>${d.name}</h3><p>${d.desc}</p>${extra}`; } }
+      sig='b'+o.id+o.built+!!o.heavy+Math.round(o.progress*20)+extra.length+G.res.ore+G.res.crystal+G.turbo+G.vehicles.length;
+      html=`<h3>${o.heavy?'Zwaar Dok':d.name}</h3><p>${d.desc}</p>${extra}`; } }
     else if(sel.kind==='tile'){ const v=G.t[sel.obj]; sig='t'+sel.obj+v+G.turbo; let h=INFO[v].hint; if(v===HARD&&G.turbo) h='Met de Turboboor kun je hier doorheen.';
       html=`<h3>${INFO[v].name}</h3><p>${h}</p>`; }
   }
@@ -1360,6 +1403,7 @@ $('#panel').addEventListener('click',e=>{ const b=e.target.closest('[data-act]')
   else if(a==='tele'){ teleportMiner(); }
   else if(a==='turbo'){ if(canAfford(TURBO_COST)){ pay(TURBO_COST); G.turbo=true; G.marksDirty=true; toast('Turboboor geïnstalleerd! Harde rots is nu te doen.','good'); Snd.play('build'); } }
   else if(a==='veh'){ buildVehicle(b.dataset.vt,sel.obj); G.marksDirty=true; }
+  else if(a==='heavy'){ if(canAfford(HEAVY_DOCK_COST)){ pay(HEAVY_DOCK_COST); sel.obj.heavy=true; Snd.play('build'); toast('Zwaar Dok klaar: Rotsvreter en Kristaltruck beschikbaar.','good'); } }
   else if(a==='exit'){ exitVehicle(sel.obj); }
   else if(a==='unlock'){ sel.obj.locked=false; }
   else if(a==='cancelb'){ const o=sel.obj; G.res.ore+=BT[o.type].cost.ore; G.res.crystal+=BT[o.type].cost.crystal; removeBuilding(o); sel=null; }
@@ -1419,7 +1463,7 @@ function briefing(mi){
   if(m.cr) tips.push('Rotskruipers verschijnen na ongeveer '+Math.round(m.cr.start/60)+' minuten. Een Wachttoren helpt.');
   if(m.lava) tips.push('Lava is onbegaanbaar. Boor eromheen.');
   if(m.lost) tips.push('Er '+(m.lost>1?'zijn '+m.lost+' delvers':'is een delver')+' verdwaald in de grotten. Vind ze voor extra handen.');
-  if(m.hard>0.4) tips.push('Veel harde rots: plan vroeg een Voertuigdok met Boormachine, of een Werkplaats.');
+  if(m.hard>0.4) tips.push('Veel harde rots: plan vroeg een Voertuigdok. Een Zwaar Dok met Rotsvreter maakt hier korte metten mee.');
   showModal(`<div class="eyebrow">Missie ${mi+1}</div><h2>${m.name}</h2><p>${m.brief}</p><ul>${tips.map(t=>'<li>'+t+'</li>').join('')}</ul>
     <div class="row"><button class="btn primary big" data-m="go" data-mi="${mi}">Afdalen</button><button class="btn big" data-m="menu">Terug</button></div>`);
 }
