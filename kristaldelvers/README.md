@@ -13,9 +13,12 @@ Open `index.html` in een browser, meer is niet nodig. Het werkt met muis en toet
   - Boormachine: boort 3× zo snel, ook harde rots
   - Puinschuiver: ruimt puin in een paar tellen
   - Transportwagen: snel, 4 stuks lading
+  - Verkenner: snelle buggy die zelf onbekend gebied opzoekt; een sonarpuls maakt verborgen grotten zichtbaar
+  - Koelwagen: koelt lava af tot puin, tegen kruipende lava
   - Zwaar Dok (uitbreiding van het Voertuigdok) ontgrendelt:
     - Rotsvreter: zware boortank, 6× zo snel
     - Kristaltruck: zesbaks-vrachtwagen, 8 stuks lading
+    - Kruiperjager: rupsvoertuig dat rotskruipers achtervolgt en wegzapt
 - **Kies**: selecteer een delver en tik op een doel om die delver direct te sturen.
 - Doel per missie staat bovenin. Haal het voordat de zuurstof (of de tijd) op is.
 

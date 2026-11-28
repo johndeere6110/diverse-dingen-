@@ -220,7 +220,7 @@ button:focus-visible{outline:2px solid var(--hazard);outline-offset:2px}
     </section>
     <div class="howto">
       <div><h4>Opdrachten geven</h4>Markeer muren met <b>Boren</b> en puin met <b>Ruimen</b>. Zonder opdracht boren en ruimen delvers zelf (in te stellen via ☰), en ze brengen kristallen en erts naar je kamp.</div>
-      <div><h4>Voertuigen</h4>Bouw een <b>Voertuigdok</b> voor de <b>Boormachine</b>, <b>Puinschuiver</b> en <b>Transportwagen</b>. Breid het uit tot <b>Zwaar Dok</b> voor de <b>Rotsvreter</b> en de <b>Kristaltruck</b>. Een vrije delver stapt vanzelf in.</div>
+      <div><h4>Voertuigen</h4>Bouw een <b>Voertuigdok</b> voor de <b>Boormachine</b>, <b>Puinschuiver</b>, <b>Transportwagen</b>, <b>Verkenner</b> en <b>Koelwagen</b>. Breid het uit tot <b>Zwaar Dok</b> voor de <b>Rotsvreter</b>, <b>Kristaltruck</b> en <b>Kruiperjager</b>. Een vrije delver stapt vanzelf in.</div>
       <div><h4>Besturing</h4>Muis: klik voor actie, rechts slepen of WASD om te kijken, scrollen om te zoomen, Q/E om te draaien, L voor helderheid. Touch: tikken, slepen, knijpen om te zoomen en met twee vingers draaien. Het zonnetje rechts regelt de helderheid.</div>
       <div><h4>Gevaren</h4>Brokkelsteen kan instorten. Zonder Luchtzuiveraar loopt de zuurstof leeg. Rotskruipers stelen kristallen, en daartegen helpt een Wachttoren.</div>
     </div>
@@ -269,10 +269,13 @@ const VT = {
   dozer:   {name:'Puinschuiver', cost:{ore:8,crystal:1}, speed:2.6, clear:0.7, desc:'Schuift puin in een paar tellen weg. Elk hoopje levert erts op.'},
   cart:    {name:'Transportwagen', cost:{ore:8,crystal:1}, speed:3.6, cap:4, desc:'Rijdt snel en neemt 4 dingen tegelijk mee.'},
   bigdrill:{name:'Rotsvreter', cost:{ore:16,crystal:3}, speed:1.3, drill:6, heavy:1, size:1.5, desc:'Zware boortank met twee boren: 6× zo snel als een delver.'},
+  scout:   {name:'Verkenner', cost:{ore:6,crystal:1}, speed:4.6, scout:1, desc:'Snelle buggy met zoeklamp en sonar. Rijdt zelf naar onbekend gebied en maakt verborgen grotten zichtbaar.'},
+  cooler:  {name:'Koelwagen', cost:{ore:10,crystal:2}, speed:2.4, cool:2.6, desc:'Tankwagen die lava afkoelt tot puin. Handig tegen kruipende lava.'},
   hauler:  {name:'Kristaltruck', cost:{ore:14,crystal:2}, speed:2.7, cap:8, heavy:1, size:1.45, desc:'Zesbaks-vrachtwagen die 8 dingen tegelijk meeneemt.'},
+  hunter:  {name:'Kruiperjager', cost:{ore:12,crystal:3}, speed:3.0, hunt:1, heavy:1, size:1.2, desc:'Rupsvoertuig met kristalkanon dat rotskruipers achtervolgt en wegzapt.'},
 };
 const HEAVY_DOCK_COST={ore:12,crystal:2};
-const TELEPORT_COST = 4, TURBO_COST = {ore:5, crystal:2}, MAX_MINERS = 14, MAX_VEHICLES = 8;
+const TELEPORT_COST = 4, TURBO_COST = {ore:5, crystal:2}, MAX_MINERS = 14, MAX_VEHICLES = 10;
 
 const MISSIONS = [
   {name:'Eerste Schacht', brief:'Een rustige proefmijn vlak onder Grauwdal. Leer boren, sjouwen en bouwen.', w:34,h:26, seed:1201, target:10, miners:3, ore:6, hard:0.12, solid:0.10, caves:6, cv:7, ov:7, lava:0, water:1, cr:null, o2:0.022, lost:0, tutorial:true},
@@ -485,7 +488,7 @@ function pathFrom(par,start,target){ const p=[]; let c=target, guard=0; while(c!
 function newGame(mi,custom){
   const m=custom||MISSIONS[mi], map=generateMap(m), N=map.W*map.H;
   G={mi,m,W:map.W,H:map.H,t:map.t,rev:new Uint8Array(N),vari:new Float32Array(N),marks:new Map(),claims:new Map(),
-     buildings:[],bmap:new Int32Array(N).fill(-1),miners:[],vehicles:[],items:[],creatures:[],parts:[],beams:[],texts:[],
+     buildings:[],bmap:new Int32Array(N).fill(-1),miners:[],vehicles:[],items:[],creatures:[],parts:[],beams:[],texts:[],pulses:[],
      res:{crystal:0,ore:m.ore},o2:100,time:0,turbo:false,over:false,paused:false,speed:1,
      stats:{drilled:0,found:0,cleared:0,stolen:0,collected:0},nextCreature:m.cr?m.cr.start:Infinity,warned:{},nid:1,
      hintStep:0,hintClosed:false,names:NAMES.slice().sort(()=>Math.random()-0.5),lastUi:'',terrainDirty:true,marksDirty:true};
@@ -548,8 +551,7 @@ function revealFrom(start,silent){
     for(const d of DIRS8){ const nx=cx+d[0],ny=cy+d[1]; if(!inb(nx,ny)) continue; const n=ny*W+nx;
       if(!G.rev[n]){ G.rev[n]=1; if(isWalkT(G.t[n])) newly++; }
       if(!seen[n]&&isOpenT(G.t[n])){ seen[n]=1; q.push(n); } } }
-  for(const mn of G.miners) if(mn.state==='lost'&&G.rev[tileOfE(mn)]){ mn.state='wait'; mn.tt=1.5; G.stats.found++;
-    if(!silent){ toast('Verdwaalde delver '+mn.name+' gevonden!','good'); Snd.play('found'); floatText(mn.x,mn.y,'Gered!','#8fe07a'); } }
+  checkLost(silent);
   if(!silent&&newly>=4){ toast('Nieuwe grot ontdekt'); }
   G.terrainDirty=true;
 }
@@ -562,6 +564,10 @@ function erodeLava(){
     G.t[i]=LAVA; G.marks.delete(i); G.terrainDirty=true; burst(nx+0.5,ny+0.5,'#ff7a2a',10,0.2);
     if(G.rev[i]&&!G.warned.lava){ G.warned.lava=1; toast('De lava kruipt verder! Houd je kamp in de gaten.','warn'); Snd.play('alarm'); }
     return; }
+}
+function checkLost(silent){
+  for(const mn of G.miners) if(mn.state==='lost'&&G.rev[tileOfE(mn)]){ mn.state='wait'; mn.tt=1.5; G.stats.found++;
+    if(!silent){ toast('Verdwaalde delver '+mn.name+' gevonden!','good'); Snd.play('found'); floatText(mn.x,mn.y,'Gered!','#8fe07a'); } }
 }
 function unsupported(i){ const W=G.W; return (isOpenT(G.t[i-W])&&isOpenT(G.t[i+W]))||(isOpenT(G.t[i-1])&&isOpenT(G.t[i+1])); }
 function collapseAround(x0,y0){
@@ -611,6 +617,8 @@ function jobValid(u){ const j=u.job; if(!j) return false;
     case 'carry': return G.items.includes(j.item)&&!j.item.carriedBy;
     case 'deliver': return !!buildingById(j.bid);
     case 'board': { const v=G.vehicles.find(o=>o.id===j.vid); return !!v&&!v.driver&&!v.locked&&v.state!=='stun'; }
+    case 'cool': return G.t[j.idx]===LAVA;
+    case 'hunt': return G.creatures.some(c=>c.id===j.cid&&c.state!=='burrow');
     default: return true;
   }}
 function storageTiles(){ const out=[]; for(const b of G.buildings) if(b.built&&BT[b.type].store) for(let dy=0;dy<b.h;dy++) for(let dx=0;dx<b.w;dx++) out.push([idx(b.x+dx,b.y+dy),b]); return out; }
@@ -732,13 +740,16 @@ function updVehicle(v,dt){
   if(!v.driver){ if(v.job) dropJob(v); v.state='idle'; return; }
   if(v.job&&!jobValid(v)) dropJob(v);
   const spec=VT[v.type];
+  if(spec.scout) scoutTick(v,dt);
+  if(spec.hunt) huntTick(v,dt);
   if(v.state==='wait'){ v.tt-=dt; if(v.tt<=0) v.state='idle'; return; }
-  if(v.state==='idle'){ v.think-=dt; if(v.think>0) return; v.think=0.4; if(spec.drill) vThinkDrill(v); else if(spec.clear) vThinkClear(v); else vThinkCart(v); return; }
-  if(v.state==='walk'){ if(followPath(v,spec.speed,dt)) vArrive(v); return; }
+  if(v.state==='idle'){ v.think-=dt; if(v.think>0) return; v.think=0.4; if(spec.drill) vThinkDrill(v); else if(spec.clear) vThinkClear(v); else if(spec.scout) vThinkScout(v); else if(spec.cool) vThinkCool(v); else if(spec.hunt) vThinkHunt(v); else vThinkCart(v); return; }
+  if(v.state==='walk'){ if(followPath(v,spec.speed,dt)) vArrive(v); else if(spec.hunt&&v.job&&v.job.type==='hunt'&&v.path.length<2){ v.think=0; v.state='idle'; v.job=null; } return; }
   if(v.state==='work'){ const j=v.job; v.workT+=dt;
-    if(j.type==='clear'){ Snd.play('drill'); if(Math.random()<dt*18) spark(v.x+Math.cos(v.dir)*0.4,v.y+Math.sin(v.dir)*0.4,0.15,'#8a7462'); }
+    if(j.type==='cool'){ Snd.play('drill'); if(Math.random()<dt*30){ const tx=j.idx%G.W+0.5,ty=((j.idx/G.W)|0)+0.5; spark(v.x*0.4+tx*0.6,v.y*0.4+ty*0.6,0.4,Math.random()<0.5?'#cfe8ff':'#8fb8ff'); } }
+    else if(j.type==='clear'){ Snd.play('drill'); if(Math.random()<dt*18) spark(v.x+Math.cos(v.dir)*0.4,v.y+Math.sin(v.dir)*0.4,0.15,'#8a7462'); }
     else { Snd.play('bigdrill'); if(Math.random()<dt*22){ const tx=j.idx%G.W+0.5,ty=((j.idx/G.W)|0)+0.5; spark(v.x*0.3+tx*0.7,v.y*0.3+ty*0.7,0.3,Math.random()<0.6?'#ffd55e':'#9a8572'); } }
-    if(v.workT>=v.workMax){ if(j.type==='clear') clearRubble(j.idx,v); else drillOut(j.idx); releaseKey(j.key); v.job=null; v.state='idle'; v.think=0; } }
+    if(v.workT>=v.workMax){ if(j.type==='clear') clearRubble(j.idx,v); else if(j.type==='cool') coolLava(j.idx); else drillOut(j.idx); releaseKey(j.key); v.job=null; v.state='idle'; v.think=0; } }
 }
 function vThinkDrill(v){
   const start=tileOfE(v), {dist,par}=bfs(start); let best=null,bs=1e9;
@@ -752,6 +763,40 @@ function vThinkClear(v){
   for(const [i,kind] of G.marks){ if(kind!=='clear') continue; const key='c'+i; if(claimed(key,v)||dist[i]<0) continue; if(dist[i]<bs){bs=dist[i];best={type:'clear',key,idx:i,stand:i};} }
   if(!best&&autoCfg.clear) for(let i=0;i<G.t.length;i++){ if(G.t[i]!==RUBBLE||!G.rev[i]||G.marks.has(i)||dist[i]<0) continue; if(dist[i]<bs){bs=dist[i];best={type:'clear',key:'c'+i,idx:i,stand:i,auto:true};} }
   if(best){ const p=pathFrom(par,start,best.stand); if(!p) return; takeAuto(best); claim(best.key,v); v.job=best; v.path=p; v.state='walk'; }
+}
+function frontierTile(i){ const x=i%G.W,y=(i/G.W)|0; for(let dy=-3;dy<=3;dy++) for(let dx=-3;dx<=3;dx++){ const nx=x+dx,ny=y+dy; if(inb(nx,ny)&&!G.rev[idx(nx,ny)]) return true; } return false; }
+function vThinkScout(v){
+  const start=tileOfE(v), {dist,par}=bfs(start); let best=-1,bd=1e9;
+  for(let i=0;i<G.t.length;i++){ if(dist[i]<3) continue; const d=dist[i]-(G.visited&&G.visited.has(i)?0:0); if(d<bd&&frontierTile(i)){ bd=d; best=i; } }
+  if(best<0){ v.state='wait'; v.tt=5; return; }
+  v.job={type:'explore',stand:best}; v.path=pathFrom(par,start,best)||[]; v.state='walk';
+}
+function scoutTick(v,dt){
+  v.sonar=(v.sonar===undefined?1.5:v.sonar)-dt; if(v.sonar>0) return; v.sonar=5;
+  const R0=4.5, cx=Math.floor(v.x), cy=Math.floor(v.y); let n=0;
+  for(let dy=-5;dy<=5;dy++) for(let dx=-5;dx<=5;dx++){ const x=cx+dx,y=cy+dy; if(!inb(x,y)||dx*dx+dy*dy>R0*R0) continue; const i=idx(x,y); if(!G.rev[i]){ G.rev[i]=1; n++; } }
+  G.pulses.push({x:v.x,y:v.y,life:1.2}); Snd.play('zap');
+  if(n){ G.terrainDirty=true; checkLost(false); if(!G.warned.sonar){ G.warned.sonar=1; toast('Sonarpuls: de Verkenner brengt verborgen grotten in beeld.','good'); } }
+}
+function vThinkCool(v){
+  const start=tileOfE(v), {dist,par}=bfs(start); let best=null,bs=1e9;
+  const base=G.buildings.find(b=>b.type==='base'), bc=base?bCenter(base):{x:v.x,y:v.y};
+  for(let i=0;i<G.t.length;i++){ if(G.t[i]!==LAVA||!G.rev[i]) continue; const key='l'+i; if(claimed(key,v)) continue;
+    const s=drillStand(i,dist); if(s<0) continue; const sc=dist[s]+Math.hypot(i%G.W-bc.x,((i/G.W)|0)-bc.y)*0.5; if(sc<bs){ bs=sc; best={type:'cool',key,idx:i,stand:s}; } }
+  if(best){ const p=pathFrom(par,start,best.stand); if(!p) return; claim(best.key,v); v.job=best; v.path=p; v.state='walk'; }
+}
+function coolLava(i){ G.t[i]=RUBBLE; G.terrainDirty=true; burst(i%G.W+0.5,((i/G.W)|0)+0.5,'#dfeeff',20,0.3); Snd.play('crumble'); }
+function huntTick(v,dt){
+  v.cd=(v.cd||0)-dt; let tgt=null,bd=5;
+  for(const c of G.creatures){ if(c.state==='emerge'||c.state==='burrow'||!G.rev[tileOfE(c)]) continue; const d=Math.hypot(c.x-v.x,c.y-v.y); if(d<bd){ bd=d; tgt=c; } }
+  if(tgt){ v.aim=Math.atan2(tgt.y-v.y,tgt.x-v.x); if(v.cd<=0){ v.cd=0.8; G.beams.push({x1:v.x,y1:v.y,x2:tgt.x,y2:tgt.y,life:0.22,h1:0.75}); Snd.play('zap'); hitCreature(tgt); } }
+}
+function vThinkHunt(v){
+  const start=tileOfE(v), {dist,par}=bfs(start); let best=null,bd=1e9;
+  for(const c of G.creatures){ if(c.state==='emerge'||c.state==='burrow'||!G.rev[tileOfE(c)]) continue; const i=tileOfE(c); if(dist[i]>=0&&dist[i]<bd){ bd=dist[i]; best=c; } }
+  if(best){ v.job={type:'hunt',cid:best.id,stand:tileOfE(best)}; v.path=(pathFrom(par,start,tileOfE(best))||[]).slice(0,4); v.state='walk'; v.think=0.4; return; }
+  const base=G.buildings.find(b=>b.type==='base'); if(!base) return; const bi=idx(base.x+2,base.y+2);
+  if(dist[bi]>2){ v.job={type:'explore',stand:bi}; v.path=pathFrom(par,start,bi)||[]; v.state='walk'; } else { v.state='wait'; v.tt=2; }
 }
 function vThinkCart(v){
   const spec=VT[v.type], start=tileOfE(v), {dist,par}=bfs(start);
@@ -769,6 +814,8 @@ function vArrive(v){
   const j=v.job; if(!j){ v.state='idle'; return; }
   switch(j.type){
     case 'move': v.job=null; v.state='wait'; v.tt=6; break;
+    case 'explore': case 'hunt': v.job=null; v.state='idle'; v.think=0.2; break;
+    case 'cool': v.state='work'; v.workT=0; v.workMax=VT[v.type].cool; faceTo(v,j.idx); break;
     case 'drill': v.state='work'; v.workT=0; v.workMax=INFO[G.t[j.idx]].time/VT[v.type].drill/(G.turbo?1.3:1); faceTo(v,j.idx); break;
     case 'clear': v.state='work'; v.workT=0; v.workMax=VT[v.type].clear; break;
     case 'carry': { const it=j.item; releaseKey(j.key); it.carriedBy=v.id; v.cargo.push(it); v.job=null; v.state='idle'; v.think=0; Snd.play('pick'); break; }
@@ -817,6 +864,7 @@ function commandVehicle(v,i){
   const spec=VT[v.type], it=G.items.find(o=>!o.carriedBy&&tileOfE(o)===i);
   if(spec.drill&&isWall(t)&&t!==SOLID&&G.rev[i]){ const s=drillStand(i,dist); if(s<0){ toast('Deze muur is niet bereikbaar.','warn'); return; }
     G.marks.set(i,'drill'); G.marksDirty=true; job={type:'drill',key:'d'+i,idx:i,stand:s}; }
+  else if(spec.cool&&t===LAVA&&G.rev[i]){ const s=drillStand(i,dist); if(s<0){ toast('Deze lava is niet bereikbaar.','warn'); return; } job={type:'cool',key:'l'+i,idx:i,stand:s}; }
   else if(spec.clear&&t===RUBBLE&&dist[i]>=0){ G.marks.set(i,'clear'); G.marksDirty=true; job={type:'clear',key:'c'+i,idx:i,stand:i}; }
   else if(spec.cap&&it&&v.cargo.length<spec.cap&&dist[i]>=0){ job={type:'carry',key:'i'+it.id,item:it,stand:i}; }
   else if(walkable(i)&&dist[i]>=0) job={type:'move',stand:i};
@@ -950,6 +998,7 @@ function initGL(){
   R.points.frustumCulled=false; R.scene.add(R.points);
   R.beams=[]; for(let k=0;k<6;k++){ const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(9),3));
     const l=new THREE.Line(g,new THREE.LineBasicMaterial({color:0x9ffff5,transparent:true})); l.frustumCulled=false; l.visible=false; R.scene.add(l); R.beams.push(l); }
+  R.rings=[]; for(let k=0;k<4;k++){ const r=new THREE.Mesh(new THREE.RingGeometry(0.92,1,48).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x7ff7ea,transparent:true,depthWrite:false})); r.visible=false; R.scene.add(r); R.rings.push(r); }
   const hq=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-.48,0,-.48),new THREE.Vector3(.48,0,-.48),new THREE.Vector3(.48,0,.48),new THREE.Vector3(-.48,0,.48)]);
   R.hover=new THREE.LineLoop(hq,new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.8})); R.hover.visible=false; R.scene.add(R.hover);
   R.ghost=new THREE.Mesh(new THREE.BoxGeometry(1,1,1).translate(0,.5,0),new THREE.MeshBasicMaterial({color:0x8fe07a,transparent:true,opacity:.35,depthWrite:false})); R.ghost.visible=false; R.scene.add(R.ghost);
@@ -999,7 +1048,7 @@ function makeAssets(){
   M.lampGlow=new THREE.MeshBasicMaterial({color:0xffe08a}); M.cyanGlow=new THREE.MeshBasicMaterial({color:0x5ff3e4,transparent:true,opacity:.9});
   M.redGlow=new THREE.MeshBasicMaterial({color:0xff4b3a}); M.eye=new THREE.MeshBasicMaterial({color:0xffb347}); M.bulb=new THREE.MeshBasicMaterial({color:0xfff0c0});
   M.blue=ph(0x3a4855); M.fan=ph(0xc7dcff); M.airGlow=new THREE.MeshBasicMaterial({color:0x8fb8ff});
-  M.shop=ph(0x5a4a3c); M.dome=ph(0x66707a,{shininess:20,specular:0x222222}); M.garage=ph(0x6b7178,{shininess:50});
+  M.shop=ph(0x5a4a3c); M.scout=ph(0x3aa37a); M.coolBlue=ph(0x3f7fc0); M.tank=ph(0xdfe6ee,{shininess:60}); M.dome=ph(0x66707a,{shininess:20,specular:0x222222}); M.garage=ph(0x6b7178,{shininess:50});
   M.scaffold=new THREE.LineBasicMaterial({color:0xf2c230});
   R.G=G3; R.M=M;
 }
@@ -1114,11 +1163,32 @@ function makeVehicle(v){
     u.bits=[mk(Gm.cone,M.metal,-0.11,0.32,0.58,0.12,0.36,0.12,g),mk(Gm.cone,M.metal,0.11,0.32,0.58,0.12,0.36,0.12,g)];
     mk(Gm.cyl,M.darkMetal,-0.17,0.6,-0.36,0.03,0.3,0.03,g); mk(Gm.cyl,M.darkMetal,0.17,0.6,-0.36,0.03,0.3,0.03,g);
     lamps(0.16,0.44,0.26); dy=0.64; dz=-0.25;
-  } else {
+  } else if(T==='hauler'){
     mk(Gm.box,M.darkMetal,0,0.18,-0.04,0.5,0.1,1.16,g); wheels([[-0.27,0.4],[0.27,0.4],[-0.27,-0.12],[0.27,-0.12],[-0.27,-0.38],[0.27,-0.38]],0.12);
     mk(Gm.box,M.blue,0,0.4,0.42,0.48,0.34,0.24,g); mk(Gm.box,M.glass,0,0.47,0.545,0.38,0.13,0.02,g); mk(Gm.box,M.hazard,0,0.25,0.545,0.48,0.06,0.01,g);
     mk(Gm.box,M.blue,0,0.3,-0.61,0.5,0.16,0.03,g); mk(Gm.box,M.blue,-0.245,0.3,-0.17,0.02,0.16,0.86,g); mk(Gm.box,M.blue,0.245,0.3,-0.17,0.02,0.16,0.86,g);
     lamps(0.17,0.4,0.55); u.cargo=new THREE.Group(); u.cargo.position.set(0,0.3,-0.17); g.add(u.cargo); dy=0.6; dz=0.42;
+  } else if(T==='scout'){
+    mk(Gm.box,M.scout,0,0.2,0,0.34,0.1,0.62,g); wheels([[-0.24,0.22],[0.24,0.22],[-0.24,-0.22],[0.24,-0.22]],0.13);
+    for(const x of [-0.15,0.15]){ mk(Gm.box,M.metal,x,0.38,-0.05,0.025,0.3,0.025,g); mk(Gm.box,M.metal,x,0.52,0.06,0.025,0.025,0.25,g); }
+    mk(Gm.box,M.metal,0,0.53,-0.06,0.32,0.025,0.025,g);
+    u.lamp=mk(Gm.cyl,M.bulb,0,0.58,0.12,0.07,0.06,0.07,g); u.lamp.rotation.x=Math.PI/2;
+    u.dish=new THREE.Group(); u.dish.position.set(0,0.6,-0.12); g.add(u.dish); mk(Gm.hemi,M.metal,0,0.04,0,0.09,0.03,0.09,u.dish).rotation.x=Math.PI/2.4;
+    lamps(0.1,0.27,0.31); dy=0.36; dz=-0.06;
+  } else if(T==='cooler'){
+    mk(Gm.box,M.darkMetal,0,0.17,0,0.44,0.1,0.86,g); wheels([[-0.25,0.3],[0.25,0.3],[-0.25,-0.3],[0.25,-0.3]],0.11);
+    mk(Gm.box,M.coolBlue,0,0.37,0.32,0.42,0.3,0.2,g); mk(Gm.box,M.glass,0,0.44,0.425,0.32,0.11,0.02,g);
+    const tank=mk(Gm.cyl,M.tank,0,0.38,-0.12,0.19,0.6,0.19,g); tank.rotation.x=Math.PI/2;
+    mk(Gm.box,M.hazard,0,0.38,-0.12,0.4,0.06,0.02,g).position.z=0.0;
+    u.nozzle=mk(Gm.cyl,M.metal,0,0.54,0.38,0.025,0.25,0.025,g); u.nozzle.rotation.x=1.1;
+    lamps(0.14,0.36,0.43); dy=0.54; dz=0.3;
+  } else if(T==='hunter'){
+    mk(Gm.box,M.tyre,-0.24,0.09,0,0.14,0.18,0.72,g); mk(Gm.box,M.tyre,0.24,0.09,0,0.14,0.18,0.72,g);
+    mk(Gm.box,M.purple,0,0.28,0,0.4,0.2,0.62,g); mk(Gm.box,M.hazard,0,0.39,0.26,0.405,0.03,0.1,g);
+    u.turret=new THREE.Group(); u.turret.position.set(0,0.45,-0.02); g.add(u.turret);
+    mk(Gm.cyl,M.darkMetal,0,0,0,0.15,0.1,0.15,u.turret); const barrel=mk(Gm.cyl,M.metal,0,0.02,0.2,0.035,0.3,0.035,u.turret); barrel.rotation.x=Math.PI/2;
+    u.gem=mk(Gm.oct,M.crystal,0,0.13,0,0.06,0.1,0.06,u.turret);
+    lamps(0.13,0.32,0.31); dy=0.55; dz=-0.18;
   }
   if(u.bits) for(const b of u.bits) b.rotation.x=Math.PI/2;
   u.cargoSig='';
@@ -1197,6 +1267,10 @@ function syncEntities(){
   for(const v of G.vehicles){ const g=entMesh('v'+v.id,makeVehicle,v), u=g.userData;
     g.position.set(v.x,0,v.y); g.rotation.y=Math.PI/2-v.dir; u.driver.visible=!!v.driver;
     if(u.bits) for(const b of u.bits) b.rotation.y+=(v.state==='work'?0.9:v.moving?0.15:0);
+    if(u.dish) u.dish.rotation.y=tm*3;
+    if(u.turret) u.turret.rotation.y=(v.aim!==undefined?Math.PI/2-v.aim:Math.PI/2-v.dir)-g.rotation.y;
+    if(u.gem) u.gem.rotation.y=tm*2;
+    if(u.nozzle) u.nozzle.rotation.z=v.state==='work'?Math.sin(tm*6)*0.3:0;
     if(u.blade) u.blade.position.y=0.14+(v.state==='work'?Math.abs(Math.sin(tm*9))*0.05:0);
     if(u.wheels&&v.moving) for(const w of u.wheels) w.rotation.x+=0.25;
     g.position.y=v.state==='work'?Math.sin(tm*50)*0.01:0; g.rotation.z=v.state==='stun'?Math.sin(tm*10)*0.08:0;
@@ -1229,7 +1303,7 @@ function render3d(){
   // light pool: the sources nearest the camera focus get the 8 real lights
   const cand=[];
   for(const mn of G.miners) if(mn.state!=='lost'&&mn.state!=='driving') cand.push([mn.x+Math.cos(mn.dir)*0.25,0.75,mn.y+Math.sin(mn.dir)*0.25,0xffd9a0,1.5,5.2,0]);
-  for(const v of G.vehicles) cand.push([v.x+Math.cos(v.dir)*0.5,0.6,v.y+Math.sin(v.dir)*0.5,0xfff2d0,v.driver?1.7:0.6,6,0]);
+  for(const v of G.vehicles){ const sc=VT[v.type].scout; cand.push([v.x+Math.cos(v.dir)*(sc?1.2:0.5),sc?0.9:0.6,v.y+Math.sin(v.dir)*(sc?1.2:0.5),sc?0xe8f4ff:0xfff2d0,v.driver?(sc?2.3:1.7):0.6,sc?8.5:6,0]); }
   for(const b of G.buildings){ const c=bCenter(b); cand.push([c.x,1.2,c.y,BT[b.type].lc,b.built?1.35:0.6,BT[b.type].light*1.15,-1]); }
   for(const bm of G.beams) cand.push([bm.x2,0.6,bm.y2,0x9ffff5,2.5,3,-3]);
   const x0=Math.max(0,Math.floor(cam.x-cam.dist*1.3)), x1=Math.min(G.W-1,Math.ceil(cam.x+cam.dist*1.3)), y0=Math.max(0,Math.floor(cam.y-cam.dist*1.3)), y1=Math.min(G.H-1,Math.ceil(cam.y+cam.dist*1.3));
@@ -1241,8 +1315,11 @@ function render3d(){
   for(let k=0;k<n;k++){ const p=G.parts[k], f=clamp(p.life/p.max*1.8,0,1); R.pPos[k*3]=p.x; R.pPos[k*3+1]=p.h; R.pPos[k*3+2]=p.y;
     R.col.set(p.color); R.pCol[k*3]=R.col.r*f; R.pCol[k*3+1]=R.col.g*f; R.pCol[k*3+2]=R.col.b*f; }
   R.points.geometry.setDrawRange(0,n); R.points.geometry.attributes.position.needsUpdate=true; R.points.geometry.attributes.color.needsUpdate=true;
+  for(const pu of G.pulses) pu.life-=1/60;
+  G.pulses=G.pulses.filter(pu=>pu.life>0);
+  R.rings.forEach((r,k)=>{ const pu=G.pulses[k]; r.visible=!!pu; if(!pu) return; const f=1-pu.life/1.2; r.position.set(pu.x,0.08,pu.y); r.scale.setScalar(0.3+f*4.5); r.material.opacity=0.8*(1-f); });
   R.beams.forEach((l,k)=>{ const b=G.beams[k]; l.visible=!!b; if(!b) return; const a=l.geometry.attributes.position.array;
-    a[0]=b.x1;a[1]=1.15;a[2]=b.y1; a[3]=(b.x1+b.x2)/2+(Math.random()-0.5)*0.3;a[4]=0.9;a[5]=(b.y1+b.y2)/2+(Math.random()-0.5)*0.3; a[6]=b.x2;a[7]=0.25;a[8]=b.y2;
+    a[0]=b.x1;a[1]=b.h1||1.15;a[2]=b.y1; a[3]=(b.x1+b.x2)/2+(Math.random()-0.5)*0.3;a[4]=0.9;a[5]=(b.y1+b.y2)/2+(Math.random()-0.5)*0.3; a[6]=b.x2;a[7]=0.25;a[8]=b.y2;
     l.geometry.attributes.position.needsUpdate=true; l.material.opacity=b.life/0.22; });
   const so=sel&&(sel.kind==='miner'||sel.kind==='creature'||sel.kind==='vehicle')?sel.obj:null;
   R.selRing.visible=!!so; if(so){ R.selRing.position.set(so.x,0.03,so.y); R.selRing.scale.setScalar(so.kind==='vehicle'?1.6*(VT[so.type].size||1):1); R.selRing.material.color.setHex(so.kind==='creature'?0xff5d4d:0xf2c230); }
@@ -1455,10 +1532,13 @@ function vehicleStatus(v){
   const j=v.job;
   if(j){ if(j.type==='drill') return v.state==='work'?'Boort '+INFO[G.t[j.idx]].name.toLowerCase():'Rijdt naar een muur';
     if(j.type==='clear') return v.state==='work'?'Schuift puin weg':'Rijdt naar puin';
+    if(j.type==='cool') return v.state==='work'?'Koelt lava af':'Rijdt naar lava';
+    if(j.type==='explore') return VT[v.type].scout?'Verkent onbekend gebied':'Rijdt terug naar het kamp';
+    if(j.type==='hunt') return 'Jaagt op een rotskruiper';
     if(j.type==='carry') return 'Haalt '+(j.item.type==='crystal'?'een kristal':'erts')+' op';
     if(j.type==='deliver') return 'Brengt lading naar het kamp';
     if(j.type==='move') return 'Rijdt naar de opgegeven plek'; }
-  const sp=VT[v.type]; return sp.drill?'Wacht op muren om te boren':sp.clear?'Wacht op puin':'Zoekt lading';
+  const sp=VT[v.type]; return sp.drill?'Wacht op muren om te boren':sp.clear?'Wacht op puin':sp.scout?'Alles in de buurt is verkend':sp.cool?'Geen bereikbare lava':sp.hunt?'Bewaakt het kamp':'Zoekt lading';
 }
 function updatePanel(force){
   if(!G) return; let html='',sig='';
@@ -1479,7 +1559,7 @@ function updatePanel(force){
       else if(o.type==='shop'){ extra=G.turbo?'<p>Turboboor actief: alle delvers boren sneller en kunnen harde rots aan.</p>':`<div class="row"><button class="btn primary" data-act="turbo" ${canAfford(TURBO_COST)?'':'disabled'}>Turboboor · ${TURBO_COST.ore} erts, ${TURBO_COST.crystal} kristal</button></div>`; }
       else if(o.type==='garage'){ const full=G.vehicles.length>=MAX_VEHICLES;
         extra=`<p>${G.vehicles.length} van max. ${MAX_VEHICLES} voertuigen.</p><div class="row">`+Object.entries(VT).filter(([k,s])=>!s.heavy||o.heavy).map(([k,s])=>`<button class="btn primary" data-act="veh" data-vt="${k}" ${canAfford(s.cost)&&!full?'':'disabled'}>${s.name} · ${s.cost.ore} erts, ${s.cost.crystal} kristal</button>`).join('')+'</div>'
-          +(o.heavy?'':`<p>Zwaar Dok: ontgrendelt de Rotsvreter en de Kristaltruck.</p><div class="row"><button class="btn" data-act="heavy" ${canAfford(HEAVY_DOCK_COST)?'':'disabled'}>Uitbreiden tot Zwaar Dok · ${HEAVY_DOCK_COST.ore} erts, ${HEAVY_DOCK_COST.crystal} kristal</button></div>`); }
+          +(o.heavy?'':`<p>Zwaar Dok: ontgrendelt de Rotsvreter, de Kristaltruck en de Kruiperjager.</p><div class="row"><button class="btn" data-act="heavy" ${canAfford(HEAVY_DOCK_COST)?'':'disabled'}>Uitbreiden tot Zwaar Dok · ${HEAVY_DOCK_COST.ore} erts, ${HEAVY_DOCK_COST.crystal} kristal</button></div>`); }
       else if(o.type==='air'){ extra=`<p>Totaal ${countBuilt('air')*5} plekken lucht voor ${activeMiners().length} delvers.</p>`; }
       sig='b'+o.id+o.built+!!o.heavy+Math.round(o.progress*20)+extra.length+G.res.ore+G.res.crystal+G.turbo+G.vehicles.length;
       html=`<h3>${o.heavy?'Zwaar Dok':d.name}</h3><p>${d.desc}</p>${extra}`; } }
@@ -1493,7 +1573,7 @@ $('#panel').addEventListener('click',e=>{ const b=e.target.closest('[data-act]')
   else if(a==='tele'){ teleportMiner(); }
   else if(a==='turbo'){ if(canAfford(TURBO_COST)){ pay(TURBO_COST); G.turbo=true; G.marksDirty=true; toast('Turboboor geïnstalleerd! Harde rots is nu te doen.','good'); Snd.play('build'); } }
   else if(a==='veh'){ buildVehicle(b.dataset.vt,sel.obj); G.marksDirty=true; }
-  else if(a==='heavy'){ if(canAfford(HEAVY_DOCK_COST)){ pay(HEAVY_DOCK_COST); sel.obj.heavy=true; Snd.play('build'); toast('Zwaar Dok klaar: Rotsvreter en Kristaltruck beschikbaar.','good'); } }
+  else if(a==='heavy'){ if(canAfford(HEAVY_DOCK_COST)){ pay(HEAVY_DOCK_COST); sel.obj.heavy=true; Snd.play('build'); toast('Zwaar Dok klaar: Rotsvreter, Kristaltruck en Kruiperjager beschikbaar.','good'); } }
   else if(a==='exit'){ exitVehicle(sel.obj); }
   else if(a==='unlock'){ sel.obj.locked=false; }
   else if(a==='cancelb'){ const o=sel.obj; G.res.ore+=BT[o.type].cost.ore; G.res.crystal+=BT[o.type].cost.crystal; removeBuilding(o); sel=null; }
