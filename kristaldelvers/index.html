@@ -35,6 +35,7 @@ button:focus-visible{outline:2px solid var(--hazard);outline-offset:2px}
 .stat svg{width:16px;height:16px;flex:none}
 .stat small{color:var(--muted);font-weight:500}
 #v-crystal{color:var(--crystal)} #v-ore{color:var(--ore)}
+#goalstat{white-space:normal;min-width:0;flex-basis:100%} #v-goal{font-size:13px;line-height:1.3}
 .o2bar{width:64px;height:8px;border-radius:4px;background:#0d0b0a;border:1px solid var(--line);overflow:hidden}
 .o2bar i{display:block;height:100%;width:100%;background:var(--air);transition:width .3s}
 .o2bar.low i{background:var(--danger)}
@@ -116,6 +117,21 @@ button:focus-visible{outline:2px solid var(--hazard);outline-offset:2px}
 .endstats div{padding:10px;border:1px solid var(--line);border-radius:5px;background:rgba(0,0,0,.3);display:flex;flex-direction:column;gap:2px}
 .endstats small{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.08em}
 .endstats b{font-size:18px;font-variant-numeric:tabular-nums}
+.fp{padding:16px;display:flex;flex-direction:column;gap:12px}
+.fp-head{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap}
+.fp-title{margin:4px 0 0;font-family:var(--f-display);font-weight:400;font-size:22px;color:var(--crystal);text-wrap:balance}
+#fp-wins{font-size:12px;font-weight:700;color:var(--ok)}
+.fp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.fp-grid label{display:flex;flex-direction:column;gap:4px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);min-width:0}
+.fp select,.fp input[type=text]{font:600 14px var(--f-ui);color:var(--text);background:#120e0c;border:1px solid var(--line);border-radius:5px;padding:9px 10px;min-width:0;width:100%}
+.fp select:focus-visible,.fp input:focus-visible{outline:2px solid var(--hazard);outline-offset:1px}
+.fp-toggles{display:flex;flex-wrap:wrap;gap:8px 18px}
+.fp-toggles label{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;cursor:pointer}
+.fp-toggles input{accent-color:var(--hazard);width:18px;height:18px}
+.fp .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.fp-code input{flex:1 1 160px;text-transform:uppercase;letter-spacing:.06em}
+#fp-err{font-size:12px;color:#ffd0c9}
+.code{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;color:var(--text);user-select:all;-webkit-user-select:all;letter-spacing:.04em}
 #glfail{padding:12px 14px;border:1px solid var(--danger);border-radius:6px;color:#ffd0c9;background:rgba(255,93,77,.08)}
 
 @media (max-width:640px){
@@ -186,6 +202,22 @@ button:focus-visible{outline:2px solid var(--hazard);outline-offset:2px}
       <div class="eyebrow" style="margin-bottom:8px">Missies</div>
       <div id="missions"></div>
     </div>
+    <section id="freeplay" class="plate fp" aria-labelledby="fp-title">
+      <div class="fp-head"><div><div class="eyebrow">Vrij spel</div><h2 class="fp-title" id="fp-title">Eindeloos nieuwe mijnen</h2></div><span id="fp-wins"></span></div>
+      <div class="fp-grid">
+        <label for="fp-size">Grootte<select id="fp-size"><option value="K">Klein</option><option value="M" selected>Middel</option><option value="G">Groot</option><option value="E">Enorm</option></select></label>
+        <label for="fp-diff">Moeilijkheid<select id="fp-diff"><option value="0">Makkelijk</option><option value="1" selected>Normaal</option><option value="2">Zwaar</option><option value="3">Extreem</option></select></label>
+        <label for="fp-goal">Opdracht<select id="fp-goal"><option value="R" selected>Willekeurig</option><option value="C">Kristallen</option><option value="O">Erts en kristal</option><option value="S">Delvers redden</option><option value="B">Buitenpost bouwen</option></select></label>
+      </div>
+      <div class="fp-toggles">
+        <label><input type="checkbox" id="fp-cr" checked> Rotskruipers</label>
+        <label><input type="checkbox" id="fp-lava"> Kruipende lava</label>
+        <label><input type="checkbox" id="fp-timed"> Tijdslimiet</label>
+      </div>
+      <div class="row"><button class="btn primary big" id="fp-new">Nieuwe mijn</button><button class="btn big" id="fp-daily">Mijn van de dag</button></div>
+      <div class="row fp-code"><input type="text" id="fp-code" placeholder="Mijncode, bijv. 1A2B3C-M1R100" maxlength="20" autocomplete="off" spellcheck="false"><button class="btn" id="fp-load">Speel code</button></div>
+      <div id="fp-err" hidden></div>
+    </section>
     <div class="howto">
       <div><h4>Opdrachten geven</h4>Markeer muren met <b>Boren</b> en puin met <b>Ruimen</b>. Zonder opdracht boren en ruimen delvers zelf (in te stellen via ☰), en ze brengen kristallen en erts naar je kamp.</div>
       <div><h4>Voertuigen</h4>Bouw een <b>Voertuigdok</b> voor de <b>Boormachine</b>, <b>Puinschuiver</b> en <b>Transportwagen</b>. Breid het uit tot <b>Zwaar Dok</b> voor de <b>Rotsvreter</b> en de <b>Kristaltruck</b>. Een vrije delver stapt vanzelf in.</div>
@@ -263,6 +295,35 @@ function goalList(m,live){
     out.push({ok:live&&have>=n, txt:(live?have+'/':'')+n+' '+(k==='heavy'?'Zwaar Dok':BT[k].name)}); }
   return out;
 }
+/* ---------- free play: procedurally configured missions ---------- */
+const FP_SIZES={K:{name:'Klein',w:36,h:28},M:{name:'Middel',w:46,h:34},G:{name:'Groot',w:54,h:42},E:{name:'Enorm',w:64,h:48}};
+const FP_DIFF=[
+  {name:'Makkelijk', hard:0.15, o2:0.022, miners:4, ore:10, cr:{start:240,every:100,hp:3,max:2}, mult:0.8, time:1.6, erode:14},
+  {name:'Normaal',   hard:0.35, o2:0.032, miners:4, ore:8,  cr:{start:160,every:70, hp:3,max:3}, mult:1.0, time:1.25, erode:10},
+  {name:'Zwaar',     hard:0.5,  o2:0.04,  miners:4, ore:6,  cr:{start:110,every:50, hp:4,max:4}, mult:1.2, time:1.05, erode:8},
+  {name:'Extreem',   hard:0.65, o2:0.048, miners:3, ore:6,  cr:{start:80, every:35, hp:5,max:6}, mult:1.4, time:0.9, erode:6},
+];
+function fpCode(o){ return o.seed.toString(36).toUpperCase()+'-'+o.size+o.diff+o.goal+(o.cr?1:0)+(o.lava?1:0)+(o.timed?1:0); }
+function fpParse(code){ const m=/^([0-9A-Z]{1,9})-([KMGE])([0-3])([RCOSB])([01])([01])([01])$/.exec(String(code).trim().toUpperCase()); if(!m) return null;
+  return {seed:parseInt(m[1],36), size:m[2], diff:+m[3], goal:m[4], cr:m[5]==='1', lava:m[6]==='1', timed:m[7]==='1'}; }
+function makeFreeMission(o){
+  const rng=mulberry32(o.seed^0x5bd1e995), S=FP_SIZES[o.size], D=FP_DIFF[o.diff], area=S.w*S.h/1564;
+  const pick=a=>a[Math.floor(rng()*a.length)];
+  const goal=o.goal==='R'?pick(['C','C','O','S','B']):o.goal;
+  const m={name:pick(['Grauw','Zwart','Diep','Koud','Gloei','Steen','Echo','Holle','IJzer','Nevel','Bonk','Kraak','Mos','Roest'])+pick(['gang','kloof','schacht','put','grot','spleet','ader','gewelf','diepte','holte']),
+    w:S.w, h:S.h, seed:(o.seed%2147483646)+1, miners:D.miners, ore:D.ore, hard:D.hard, solid:0.1+o.diff*0.015,
+    caves:Math.round(9*area), cv:Math.round(11*area), ov:Math.round(10*area), lava:(o.lava?3:0)+(rng()<0.4?1:0), water:1+Math.floor(rng()*2),
+    cr:o.cr?Object.assign({},D.cr):null, o2:D.o2, lost:rng()<0.5?1:0, target:0, free:o, code:fpCode(o), sizeName:S.name, diffName:D.name};
+  let est=240;
+  if(goal==='C'){ m.target=Math.round(20*area*D.mult); est+=m.target*20; m.brief='Een onbekende kristalmijn. Breng genoeg energiekristallen naar boven.'; }
+  if(goal==='O'){ m.target=Math.round(8*area*D.mult); m.oreGoal=Math.round(70*area*D.mult); m.ov=Math.round(18*area); est+=m.target*20+m.oreGoal*3; m.brief='Een ertsrijke mijn. Grauwdal heeft erts nodig, en een beetje kristal.'; }
+  if(goal==='S'){ m.rescue=true; m.lost=Math.max(2,Math.min(m.caves-1,2+o.diff+Math.round(area))); est+=m.lost*100*Math.max(1,area); m.brief='Een ploeg is verdwaald in een onbekende mijn. Vind ze allemaal.'; }
+  if(goal==='B'){ m.target=Math.round(10*area*D.mult); m.build={air:2, depot:1}; if(o.cr) m.build.tower=1+(o.diff>1?1:0); if(o.diff>=2) m.build.heavy=1; est+=m.target*20+240; m.brief='Zet een buitenpost neer in een onbekende mijn.'; }
+  if(o.lava){ m.erode=D.erode; m.brief+=' De lava kruipt.'; }
+  if(o.timed) m.limit=Math.max(300,Math.round(est*D.time/60)*60);
+  return m;
+}
+function dailyOpts(){ const d=new Date(), seed=d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate(); return {seed, size:'M', diff:1, goal:'R', cr:true, lava:seed%3===0, timed:true}; }
 const NAMES = ['Bram','Fenna','Joost','Sanne','Teun','Lotte','Gijs','Mila','Daan','Noor','Pim','Roos','Kees','Ilse','Wout','Jet','Sem','Floor','Ties','Anouk'];
 
 /* ---------- utils ---------- */
@@ -421,8 +482,8 @@ function bfs(start){
 }
 function pathFrom(par,start,target){ const p=[]; let c=target, guard=0; while(c!==start&&c>=0&&guard++<10000){ p.push(c); c=par[c]; } return c===start?p.reverse():null; }
 
-function newGame(mi){
-  const m=MISSIONS[mi], map=generateMap(m), N=map.W*map.H;
+function newGame(mi,custom){
+  const m=custom||MISSIONS[mi], map=generateMap(m), N=map.W*map.H;
   G={mi,m,W:map.W,H:map.H,t:map.t,rev:new Uint8Array(N),vari:new Float32Array(N),marks:new Map(),claims:new Map(),
      buildings:[],bmap:new Int32Array(N).fill(-1),miners:[],vehicles:[],items:[],creatures:[],parts:[],beams:[],texts:[],
      res:{crystal:0,ore:m.ore},o2:100,time:0,turbo:false,over:false,paused:false,speed:1,
@@ -445,7 +506,7 @@ function newGame(mi){
   if(R.ok) buildWorld();
   $('#v-target').textContent=m.target; $('#v-targetwrap').hidden=!m.target;
   $('#goalstat').hidden=!(m.oreGoal||m.rescue||m.build||m.limit); G.nextErode=m.erode?m.erode*3:Infinity;
-  $('#mission-label').textContent=(mi+1)+' · '+m.name.toUpperCase();
+  $('#mission-label').textContent=(m.free?'VRIJ':mi+1)+' · '+m.name.toUpperCase();
   for(const id of ['#hud','#toolbar','#minimap','#mission-label','#camctl']) $(id).hidden=false;
   $('#screen-start').hidden=true; $('#screen-modal').hidden=true; $('#buildmenu').hidden=true;
   $('#pausebanner').hidden=true; $('#btn-speed').textContent='1×';
@@ -830,7 +891,7 @@ function update(dt){
     for(const c of G.creatures){ if(c.state==='emerge'||c.state==='burrow') continue; const d=Math.hypot(c.x-bc.x,c.y-bc.y); if(d<bd){bd=d;tgt=c;} }
     if(tgt){ b.cd=1.1; G.beams.push({x1:bc.x,y1:bc.y,x2:tgt.x,y2:tgt.y,life:0.22}); Snd.play('zap'); hitCreature(tgt); } }
   if(G.m.cr&&G.time>=G.nextCreature){ G.nextCreature=G.time+G.m.cr.every*(0.7+Math.random()*0.6);
-    if(G.creatures.length<(G.m.cr.max||2+Math.min(G.mi,3))) spawnCreature(); }
+    if(G.creatures.length<(G.m.cr.max||2+Math.min(Math.max(G.mi,0),3))) spawnCreature(); }
   const n=activeMiners().length, cap=countBuilt('air')*5, deficit=Math.max(0,n-cap);
   if(deficit>0) G.o2=Math.max(0,G.o2-deficit*G.m.o2*dt); else G.o2=Math.min(100,G.o2+0.35*dt);
   if(G.o2<30&&!G.warned.o230){ G.warned.o230=1; toast('Zuurstof onder 30%. Bouw een Luchtzuiveraar!','warn'); Snd.play('alarm'); }
@@ -1485,11 +1546,26 @@ function renderMissions(){
   $('#missions').innerHTML=MISSIONS.map((m,i)=>{ const locked=i>=progress.unlocked, best=progress.best[i];
     return `<button class="mcard" data-mi="${i}" ${locked||!R.ok?'disabled':''}><span class="num">MISSIE ${i+1}</span><b>${m.name}</b><span>${locked?'Rond de vorige missie af om deze te openen.':m.brief}</span>
     <div class="meta"><span>${goalList(m,false).map(g=>g.txt).join(' · ')}${m.limit?' · '+Math.round(m.limit/60)+' min':''}</span>${best?`<span class="done">Gehaald in ${fmtTime(best)}</span>`:''}</div></button>`; }).join('');
+  const dk=String(dailyOpts().seed), dd=progress.daily&&progress.daily[dk];
+  $('#fp-wins').textContent=(progress.freeWins?progress.freeWins+' vrije mijnen gehaald':'')+(dd?(progress.freeWins?' · ':'')+'Mijn van de dag gehaald in '+fmtTime(dd):'');
+  for(const id of ['#fp-new','#fp-daily','#fp-load']) $(id).disabled=!R.ok;
 }
 $('#missions').addEventListener('click',e=>{ const b=e.target.closest('.mcard'); if(!b||b.disabled) return; Snd.init(); Snd.play('click'); briefing(+b.dataset.mi); });
 $('#btn-reset').onclick=()=>{ progress={unlocked:1,best:{}}; store.save(progress); renderMissions(); };
-function briefing(mi){
-  const m=MISSIONS[mi];
+function fpRead(){ return {size:$('#fp-size').value, diff:+$('#fp-diff').value, goal:$('#fp-goal').value, cr:$('#fp-cr').checked, lava:$('#fp-lava').checked, timed:$('#fp-timed').checked}; }
+function fpSave(){ try{ localStorage.setItem('kristaldelvers.fp',JSON.stringify(fpRead())); }catch(e){} }
+try{ const o=JSON.parse(localStorage.getItem('kristaldelvers.fp')); if(o&&FP_SIZES[o.size]){ $('#fp-size').value=o.size; $('#fp-diff').value=String(o.diff); $('#fp-goal').value=o.goal; $('#fp-cr').checked=!!o.cr; $('#fp-lava').checked=!!o.lava; $('#fp-timed').checked=!!o.timed; } }catch(e){}
+for(const id of ['#fp-size','#fp-diff','#fp-goal','#fp-cr','#fp-lava','#fp-timed']) $(id).addEventListener('change',fpSave);
+function startFree(o,daily){ pendingFree=makeFreeMission(o); if(daily) pendingFree.daily=daily; briefing(-1,pendingFree); }
+$('#fp-new').onclick=()=>{ Snd.init(); Snd.play('click'); startFree(Object.assign(fpRead(),{seed:Math.floor(Math.random()*2e9)})); };
+$('#fp-daily').onclick=()=>{ Snd.init(); Snd.play('click'); const o=dailyOpts(); startFree(o,String(o.seed)); };
+$('#fp-load').onclick=()=>{ const o=fpParse($('#fp-code').value); const err=$('#fp-err');
+  if(!o){ err.textContent='Deze code klopt niet. Een mijncode ziet eruit als 1A2B3C-M1R100.'; err.hidden=false; return; }
+  err.hidden=true; Snd.init(); Snd.play('click'); startFree(o); };
+$('#fp-code').addEventListener('keydown',e=>{ if(e.key==='Enter') $('#fp-load').click(); });
+let pendingFree=null;
+function briefing(mi,custom){
+  const m=custom||MISSIONS[mi];
   const tips=['Doel: <b>'+goalList(m,false).map(g=>g.txt).join(', ')+'</b>.', 'Je begint met '+m.miners+' delvers en '+m.ore+' erts.'];
   if(m.limit) tips.push('Je hebt <b>'+Math.round(m.limit/60)+' minuten</b>.');
   if(m.erode) tips.push('De lava breidt zich langzaam uit over de grotvloer. Gebouwen en spullen blijven gespaard, maar je wegen kunnen dichtlopen.');
@@ -1498,16 +1574,18 @@ function briefing(mi){
   if(m.lava) tips.push('Lava is onbegaanbaar. Boor eromheen.');
   if(m.lost&&!m.rescue) tips.push('Er '+(m.lost>1?'zijn '+m.lost+' delvers':'is een delver')+' verdwaald in de grotten. Vind ze voor extra handen.');
   if(m.hard>0.4) tips.push('Veel harde rots: plan vroeg een Voertuigdok. Een Zwaar Dok met Rotsvreter maakt hier korte metten mee.');
-  showModal(`<div class="eyebrow">Missie ${mi+1}</div><h2>${m.name}</h2><p>${m.brief}</p><ul>${tips.map(t=>'<li>'+t+'</li>').join('')}</ul>
-    <div class="row"><button class="btn primary big" data-m="go" data-mi="${mi}">Afdalen</button><button class="btn big" data-m="menu">Terug</button></div>`);
+  if(m.free) tips.push('Mijncode: <span class="code">'+m.code+'</span>. Met deze code speel je precies deze mijn opnieuw.');
+  showModal(`<div class="eyebrow">${m.free?(m.daily?'Mijn van de dag':'Vrij spel')+' · '+m.sizeName+' · '+m.diffName:'Missie '+(mi+1)}</div><h2>${m.name}</h2><p>${m.brief}</p><ul>${tips.map(t=>'<li>'+t+'</li>').join('')}</ul>
+    <div class="row"><button class="btn primary big" data-m="go" data-mi="${mi}">Afdalen</button>${m.free&&!m.daily?'<button class="btn big" data-m="reroll">Andere mijn</button>':''}<button class="btn big" data-m="menu">Terug</button></div>`);
 }
 function showModal(html){ $('#modal').innerHTML=html; $('#screen-modal').hidden=false; }
 $('#modal').addEventListener('click',e=>{ const b=e.target.closest('[data-m]'); if(!b) return; Snd.init(); Snd.play('click'); const a=b.dataset.m;
-  if(a==='go'){ newGame(+b.dataset.mi); }
+  if(a==='go'){ const mi=+b.dataset.mi; if(mi<0) newGame(-1,pendingFree); else newGame(mi); }
+  else if(a==='reroll'||a==='newfree'){ const o=Object.assign({},(G&&G.m.free)||pendingFree.free,{seed:Math.floor(Math.random()*2e9)}); startFree(o); }
   else if(a==='auto-drill'){ autoCfg.drill=AUTO_DRILL[(AUTO_DRILL.indexOf(autoCfg.drill)+1)%AUTO_DRILL.length]; saveAuto(); showMenu(); }
   else if(a==='auto-clear'){ autoCfg.clear=!autoCfg.clear; saveAuto(); showMenu(); }
   else if(a==='resume'){ $('#screen-modal').hidden=true; if(G&&G.paused) togglePause(); }
-  else if(a==='restart'){ newGame(G.mi); }
+  else if(a==='restart'){ newGame(G.mi,G.mi<0?G.m:undefined); }
   else if(a==='next'){ newGame(G.mi+1); }
   else if(a==='menu'){ toMenu(); } });
 function toMenu(){
@@ -1518,13 +1596,14 @@ function toMenu(){
 }
 function endGame(win,reason){
   if(G.over) return; G.over=true;
-  if(win){ Snd.play('win'); const mi=G.mi; progress.unlocked=Math.max(progress.unlocked,mi+2); if(!progress.best[mi]||G.time<progress.best[mi]) progress.best[mi]=Math.floor(G.time); store.save(progress); }
+  if(win&&G.m.free){ Snd.play('win'); progress.freeWins=(progress.freeWins||0)+1; if(G.m.daily) (progress.daily=progress.daily||{})[G.m.daily]=Math.floor(G.time); store.save(progress); }
+  else if(win){ Snd.play('win'); const mi=G.mi; progress.unlocked=Math.max(progress.unlocked,mi+2); if(!progress.best[mi]||G.time<progress.best[mi]) progress.best[mi]=Math.floor(G.time); store.save(progress); }
   else Snd.play('lose');
-  const g=G, crystals=G.res.crystal, hasNext=win&&G.mi+1<MISSIONS.length;
+  const g=G, crystals=G.res.crystal, hasNext=win&&G.mi>=0&&G.mi+1<MISSIONS.length;
   const stats=`<div class="endstats"><div><small>Tijd</small><b>${fmtTime(G.time)}</b></div><div><small>Kristallen</small><b>${G.res.crystal}${G.m.target?'/'+G.m.target:''}</b></div>${G.m.oreGoal?`<div><small>Erts</small><b>${G.res.ore}/${G.m.oreGoal}</b></div>`:''}<div><small>Muren geboord</small><b>${G.stats.drilled}</b></div><div><small>Delvers</small><b>${activeMiners().length}</b></div>${G.vehicles.length?`<div><small>Voertuigen</small><b>${G.vehicles.length}</b></div>`:''}${G.stats.stolen?`<div><small>Gestolen</small><b>${G.stats.stolen}</b></div>`:''}${G.m.lost?`<div><small>Gered</small><b>${G.stats.found}/${G.m.lost}</b></div>`:''}</div>`;
   setTimeout(()=>{ if(G!==g) return; showModal(win
-    ? `<div class="eyebrow">Missie geslaagd</div><h2>Grauwdal heeft weer licht</h2><p>${g.m.rescue?'Iedereen is terug en ':''}Je ploeg heeft ${crystals} energiekristallen naar boven gebracht.${g.mi===MISSIONS.length-1?' Alle missies zijn uitgespeeld. Knap werk, mijnbaas.':''}</p>${stats}
-       <div class="row">${hasNext?'<button class="btn primary big" data-m="next">Volgende missie</button>':''}<button class="btn big" data-m="restart">Nog een keer</button><button class="btn big" data-m="menu">Hoofdmenu</button></div>`
+    ? `<div class="eyebrow">Missie geslaagd</div><h2>Grauwdal heeft weer licht</h2><p>${g.m.rescue?'Iedereen is terug en ':''}Je ploeg heeft ${crystals} energiekristallen naar boven gebracht.${g.mi===MISSIONS.length-1?' Alle missies zijn uitgespeeld. Probeer het Vrij spel voor eindeloos nieuwe mijnen.':''}${g.m.free?' Mijncode: <span class="code">'+g.m.code+'</span>.':''}</p>${stats}
+       <div class="row">${hasNext?'<button class="btn primary big" data-m="next">Volgende missie</button>':''}${g.m.free&&!g.m.daily?'<button class="btn primary big" data-m="newfree">Nieuwe mijn</button>':''}<button class="btn big" data-m="restart">Nog een keer</button><button class="btn big" data-m="menu">Hoofdmenu</button></div>`
     : `<div class="eyebrow">Missie mislukt</div><h2>Terug naar de lift</h2><p>${reason}</p>${stats}
        <div class="row"><button class="btn primary big" data-m="restart">Opnieuw proberen</button><button class="btn big" data-m="menu">Hoofdmenu</button></div>`); },900);
 }

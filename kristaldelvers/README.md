@@ -28,6 +28,7 @@ Open `index.html` in een browser, meer is niet nodig. Het werkt met muis en toet
 - Verdwaalde delvers terugvinden in latere missies
 - 10 missies met verschillende doelen: kristallen, erts, delvers redden, een buitenpost bouwen, met of zonder tijdslimiet
 - Kruipende lava in sommige missies, en taaiere rotskruipers in de latere
+- **Vrij spel**: eindeloos nieuwe, willekeurig opgebouwde mijnen. Kies grootte, moeilijkheid, opdracht, rotskruipers, kruipende lava en tijdslimiet. Elke mijn heeft een mijncode (bijv. `E5QBAI-M1S101`) om hem opnieuw te spelen of te delen. Plus elke dag een vaste **Mijn van de dag**.
 - Voortgang wordt bewaard in `localStorage`
 
 ## Besturing
