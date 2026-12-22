@@ -1098,6 +1098,7 @@ function makeAssets(){
   G3.hemi=new THREE.SphereGeometry(1,32,14,0,Math.PI*2,0,Math.PI/2);
   G3.cone=new THREE.ConeGeometry(1,1,16);
   G3.oct=new THREE.OctahedronGeometry(1,0);
+  G3.lightCone=new THREE.ConeGeometry(1,1,24,1,true);
   G3.dode=new THREE.DodecahedronGeometry(1,0);
   G3.torus=new THREE.TorusGeometry(1,0.07,8,40);
   G3.tube=new THREE.CylinderGeometry(1,1,1,28,1,true); G3.vault=new THREE.CylinderGeometry(1,1,1,28,1,false,Math.PI/2,Math.PI); G3.arch=new THREE.TorusGeometry(1,0.045,6,24,Math.PI);
@@ -1138,6 +1139,9 @@ function makeAssets(){
   M.panel=ph(0xa8a296,{shininess:26,specular:0x222222}); M.graphite=ph(0x33383f,{shininess:35,specular:0x2a2a2a}); M.ochre=ph(0xd08a1e,{shininess:28}); M.copper=ph(0xa85a2c,{shininess:70,specular:0x885533}); M.concrete=ph(0x5a554d,{shininess:4,bumpMap:M.rockTex,bumpScale:0.004});
   M.window=new THREE.MeshBasicMaterial({color:new THREE.Color(1.9,0.78,0.16)}); M.cyan2=new THREE.MeshBasicMaterial({color:new THREE.Color(0.1,1.7,1.55)});
   { const t=canvasTex((c,s)=>{ const g=c.createLinearGradient(0,s,0,0); g.addColorStop(0,'rgba(255,255,255,.55)'); g.addColorStop(1,'rgba(255,255,255,0)'); c.fillStyle=g; c.fillRect(0,0,s,s); }); M.beam=new THREE.MeshBasicMaterial({color:0x167f78,map:t,transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}); }
+  M.steel=ph(0x565c63,{shininess:60,specular:0x3c3c3c}); M.teeth=ph(0xa9adb0,{shininess:70,specular:0x555555}); M.tread=ph(0x3b3835,{shininess:12}); M.slate=ph(0x3f5a78,{shininess:35}); M.suit=ph(0x2a5bb0);
+  M.canopy=ph(0x2c5566,{shininess:150,specular:0xbfe4f0,transparent:true,opacity:0.38,depthWrite:false,side:THREE.DoubleSide});
+  { const t=canvasTex((c,s)=>{ const g=c.createLinearGradient(0,0,0,s); g.addColorStop(0,'rgba(255,255,255,.5)'); g.addColorStop(0.35,'rgba(255,255,255,.13)'); g.addColorStop(1,'rgba(255,255,255,0)'); c.fillStyle=g; c.fillRect(0,0,s,s); }); M.lightBeam=new THREE.MeshBasicMaterial({color:0x8a6632,map:t,transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}); }
   M.shop=ph(0x5a4a3c); M.pack=ph(0x8a4a22,{shininess:10}); M.scout=ph(0x3aa37a); M.coolBlue=ph(0x3f7fc0); M.tank=ph(0xdfe6ee,{shininess:60}); M.dome=ph(0x66707a,{shininess:20,specular:0x222222}); M.garage=ph(0x6b7178,{shininess:50});
   M.lampGlow.color.setRGB(2.2,1.5,0.6); M.bulb.color.setRGB(2.6,1.9,1.0); M.cyanGlow.color.setRGB(0.12,1.8,1.6); M.redGlow.color.multiplyScalar(2.4); M.eye.color.multiplyScalar(2.2); M.airGlow.color.setRGB(0.3,0.85,2.0);
   M.scaffold=new THREE.LineBasicMaterial({color:0xf2c230});
@@ -1333,70 +1337,94 @@ function makeMiner(mn){
   u.carry=new THREE.Group(); u.carry.position.y=0.86; u.upper.add(u.carry); u.carryType=null;
   g.userData=u; return g;
 }
+/* Vehicles: side profiles extruded to width, so hulls get real slopes instead of boxes. */
+const profCache=new Map();
+function profGeo(pts,w,bev=0.014){ const key=pts.join()+'|'+w+'|'+bev; let g=profCache.get(key); if(g) return g;
+  const sh=new THREE.Shape(pts.map(p=>new THREE.Vector2(p[0],p[1])));
+  g=new THREE.ExtrudeGeometry(sh,{depth:Math.max(0.004,w-bev*2),bevelEnabled:true,bevelSize:bev*0.8,bevelThickness:bev,bevelSegments:2,curveSegments:6});
+  g.translate(0,0,-Math.max(0.004,w-bev*2)/2); g.rotateY(-Math.PI/2); profCache.set(key,g); return g; }
+const stadium=(L,r)=>{ const o=[]; for(let k=0;k<=10;k++){ const a=-Math.PI/2+k/10*Math.PI; o.push([L/2+Math.cos(a)*r,Math.sin(a)*r]); } for(let k=0;k<=10;k++){ const a=Math.PI/2+k/10*Math.PI; o.push([-L/2+Math.cos(a)*r,Math.sin(a)*r]); } return o; };
 function makeVehicle(v){
-  const M=R.M,Gm=R.G,g=new THREE.Group(),u={}, T=v.type;
-  const lamps=(x,y,z)=>{ mk(Gm.sph,M.lampGlow,-x,y,z,0.035,0.035,0.035,g); mk(Gm.sph,M.lampGlow,x,y,z,0.035,0.035,0.035,g); };
-  const wheels=(list,r)=>{ u.wheels=[]; for(const [x,z] of list){ const w=mk(Gm.cyl,M.tyre,x,r,z,r,0.08,r,g); w.rotation.z=Math.PI/2; u.wheels.push(w); } };
-  let dy=0.5, dz=0;
-  if(T==='drill'){
-    mk(Gm.box,M.tyre,-0.2,0.08,0,0.14,0.16,0.78,g); mk(Gm.box,M.tyre,0.2,0.08,0,0.14,0.16,0.78,g);
-    mk(Gm.box,M.yellow,0,0.27,-0.05,0.38,0.22,0.54,g); mk(Gm.box,M.hazard,0,0.39,-0.05,0.385,0.03,0.545,g);
-    mk(Gm.box,M.glass,0,0.48,-0.14,0.27,0.17,0.22,g); mk(Gm.box,M.darkMetal,0,0.27,0.3,0.14,0.12,0.2,g);
-    u.bits=[mk(Gm.cone,M.metal,0,0.27,0.56,0.14,0.38,0.14,g)]; lamps(0.13,0.36,0.23); dy=0.56; dz=-0.14;
+  const M=R.M,Gm=R.G,g=new THREE.Group(),u={}, T=v.type, V=Math.PI/2;
+  const box=(m,x,y,z,w,h,d,rx,ry,rz,to)=>{ const o=mk(Gm.box,m,x,y,z,w,h,d,to||g); o.rotation.set(rx||0,ry||0,rz||0); return o; };
+  const cyl=(m,x,y,z,r,h,rx,rz,to)=>{ const o=mk(Gm.cyl,m,x,y,z,r,h,r,to||g); o.rotation.set(rx||0,0,rz||0); return o; };
+  const prof=(m,pts,w,x,to)=>mk(profGeo(pts,w),m,x||0,0,0,1,1,1,to||g);
+  const pair=(f)=>{ f(-1); f(1); };
+  const bar=(m,a,b,r)=>{ const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A),o=mk(Gm.cyl,m,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,r,d.length(),r,g); o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize()); return o; };
+  // headlights with housings and visible light cones
+  u.beams=[]; const lamps=(x,y,z,r=0.036)=>pair(s=>{ cyl(M.graphite,s*x,y,z-0.012,r*1.35,0.04,V); mk(Gm.sph,M.lampGlow,s*x,y,z+0.006,r,r,r*0.5,g); const b=mk(Gm.lightCone,M.lightBeam,s*x,y-0.075,z+0.52,0.2,1.04,0.14,g); b.rotation.x=-V+0.14; b.renderOrder=3; u.beams.push(b); });
+  // crawler tracks: belt, road wheels and tread lugs that really run round
+  const tracks=(x,L,r,w,z=0)=>{ pair(s=>{ const b=mk(profGeo(stadium(L,r-0.012),w,0.01),M.tyre,s*x,r,z,1,1,1,g); for(let k=0;k<4;k++) cyl(M.metal,s*x,r*0.82,z+(k/3-0.5)*L*0.72,r*0.52,w+0.03,0,V); for(const e of [-0.5,0.5]){ cyl(M.graphite,s*x,r,z+e*L,r*0.72,w+0.035,0,V); cyl(M.ochre,s*x,r,z+e*L,r*0.3,w+0.05,0,V); } });
+    const n=Math.round((2*L+2*Math.PI*r)/0.085); u.lugs=new THREE.InstancedMesh(bevelBox(w+0.012,0.02,0.036),M.tread,n*2); u.lugs.frustumCulled=false; g.add(u.lugs); u.track={L,r,z,x,n}; };
+  const wheels=(list,r,w=0.1)=>{ u.wheels=[]; for(const [x,z] of list){ const q=new THREE.Group(); q.position.set(x,r,z); const s=Math.sign(x);
+      cyl(M.tyre,0,0,0,r*0.93,w,0,V,q); cyl(M.tyre,0,0,0,r*0.86,w+0.02,0,V,q); for(let k=0;k<12;k++){ const a=k*Math.PI/6; box(M.tyre,(k%2?1:-1)*w*0.22,Math.cos(a)*r*0.94,Math.sin(a)*r*0.94,w*0.55,r*0.16,r*0.2,a,0,0,q); }
+      cyl(M.panel,s*0.012,0,0,r*0.56,w+0.01,0,V,q); cyl(M.graphite,s*0.016,0,0,r*0.4,w+0.012,0,V,q); for(let k=0;k<5;k++){ const a=k*Math.PI*0.4; box(M.ochre,s*(w/2+0.02),Math.cos(a)*r*0.26,Math.sin(a)*r*0.26,0.012,r*0.44,r*0.13,a,0,0,q); } cyl(M.ochre,s*0.022,0,0,r*0.15,w+0.02,0,V,q);
+      bake(q,'w:'+r+':'+s,{}); g.add(q); u.wheels.push(q); } };
+  // glazed cab: see-through canopy, pillars and a roof with warning lights
+  const cab=(z0,z1,y0,y1,w,m,slope=0.09)=>{ prof(M.canopy,[[z0,y0],[z0+0.02,y1],[z1-slope,y1],[z1,y0]],w-0.03); prof(m,[[z0-0.015,y1],[z0,y1+0.035],[z1-slope-0.01,y1+0.035],[z1-slope+0.025,y1]],w+0.02);
+    pair(s=>{ bar(M.graphite,[s*(w/2-0.012),y0,z1],[s*(w/2-0.012),y1,z1-slope],0.011); bar(M.graphite,[s*(w/2-0.012),y0,z0],[s*(w/2-0.012),y1,z0+0.02],0.014); box(M.window,s*w*0.3,y1+0.045,z1-slope-0.02,0.05,0.018,0.03); }); box(M.graphite,0,y0+0.03,(z0+z1)/2-0.03,w*0.4,0.06,0.1); return [y0+0.03,(z0+z1)/2-0.02]; };
+  const cell=(x,y,z,w=0.05,h=0.09)=>{ box(M.graphite,x,y,z,w+0.03,h+0.03,0.03); box(M.cyan2,x,y,z-0.012,w,h,0.02); }; // crystal power cell
+  const stack=(x,y,z,h)=>{ cyl(M.graphite,x,y+h/2,z,0.024,h); cyl(M.copper,x,y+h*0.45,z,0.031,h*0.4); cyl(M.tyre,x,y+h,z,0.03,0.018); };
+  const grille=(y,z,w,n)=>{ for(let k=0;k<n;k++) box(M.graphite,0,y+k*0.028,z,w,0.014,0.02); };
+  const auger=(x,y,z,r,l)=>{ cyl(M.graphite,x,y,z-l*0.5-0.03,r*1.12,0.07,V); cyl(M.ochre,x,y,z-l*0.5-0.065,r*1.2,0.025,V); const o=new THREE.Group(); o.position.set(x,y,z); o.rotation.x=V; g.add(o); mk(Gm.cone,M.steel,0,0,0,r*0.93,l,r*0.93,o);
+    for(let q=0;q<3;q++) for(let k=0;k<9;k++){ const f=k/9.6, a=q*Math.PI*2/3+f*4.4, rr=r*0.93*(1-f), t=box(k%2?M.teeth:M.ochre,Math.cos(a)*rr,(f-0.5)*l,Math.sin(a)*rr,r*0.3*(1-f*0.6),l*0.075,r*0.16*(1-f*0.5),0,-a,0,o); t.rotation.order='YXZ'; t.rotation.x=0.5; }
+    mk(Gm.cone,M.teeth,0,l*0.5,0,r*0.13,l*0.2,r*0.13,o); bake(o,'auger'+r+l,{}); u.bits.push(o); };
+  let seat=[0.4,0];
+  if(T==='drill'){ u.bits=[];
+    tracks(0.235,0.6,0.1,0.15); prof(M.panel,[[-0.36,0.15],[-0.41,0.27],[-0.33,0.38],[0.06,0.4],[0.29,0.31],[0.34,0.16]],0.32);
+    pair(s=>{ prof(M.ochre,[[-0.42,0.215],[-0.38,0.265],[0.32,0.265],[0.41,0.2],[0.38,0.195],[0.3,0.235]],0.165,s*0.235); box(M.hazard,s*0.235,0.272,-0.3,0.13,0.012,0.12); bar(M.metal,[s*0.11,0.34,0.14],[s*0.1,0.29,0.38],0.017); bar(M.graphite,[s*0.12,0.36,0.05],[s*0.11,0.32,0.24],0.026); });
+    seat=cab(-0.24,0.1,0.385,0.585,0.27,M.ochre); prof(M.graphite,[[-0.4,0.3],[-0.38,0.45],[-0.27,0.45],[-0.25,0.36]],0.24); grille(0.33,-0.415,0.2,4); stack(0.1,0.44,-0.33,0.16); cell(-0.07,0.41,-0.4); auger(0,0.265,0.63,0.155,0.44); lamps(0.13,0.375,0.21);
   } else if(T==='dozer'){
-    mk(Gm.box,M.tyre,-0.2,0.08,-0.05,0.13,0.16,0.66,g); mk(Gm.box,M.tyre,0.2,0.08,-0.05,0.13,0.16,0.66,g);
-    mk(Gm.box,M.orange,0,0.26,-0.08,0.36,0.2,0.5,g); mk(Gm.box,M.glass,0,0.45,-0.16,0.26,0.18,0.24,g);
-    mk(Gm.box,M.darkMetal,0,0.4,-0.16,0.3,0.02,0.28,g);
-    mk(Gm.box,M.metal,-0.14,0.2,0.27,0.04,0.04,0.3,g); mk(Gm.box,M.metal,0.14,0.2,0.27,0.04,0.04,0.3,g);
-    u.blade=mk(Gm.box,M.yellow,0,0.14,0.43,0.62,0.2,0.05,g); mk(Gm.box,M.hazard,0,0.21,0.457,0.62,0.05,0.01,g);
-    mk(Gm.cyl,M.darkMetal,0.12,0.45,-0.28,0.025,0.25,0.025,g); lamps(0.12,0.35,0.18); dy=0.52; dz=-0.16;
+    tracks(0.225,0.5,0.1,0.15,-0.06); prof(M.panel,[[-0.36,0.15],[-0.39,0.3],[-0.34,0.36],[0.02,0.36],[0.18,0.33],[0.23,0.17]],0.3); prof(M.orange,[[-0.02,0.35],[-0.01,0.41],[0.16,0.385],[0.21,0.31]],0.24); grille(0.24,0.235,0.18,4);
+    pair(s=>{ prof(M.orange,[[-0.42,0.215],[-0.38,0.262],[0.2,0.262],[0.27,0.21],[0.2,0.23]],0.165,s*0.225); });
+    seat=cab(-0.31,0.0,0.36,0.565,0.27,M.orange,0.05); stack(0.085,0.38,0.09,0.17); cell(0,0.3,-0.4,0.12,0.05); lamps(0.13,0.42,0.13);
+    u.blade=new THREE.Group(); u.blade.position.y=0.14; g.add(u.blade); prof(M.steel,[[0.36,-0.12],[0.4,-0.13],[0.385,-0.04],[0.4,0.07],[0.45,0.14],[0.42,0.145],[0.355,0.07],[0.34,-0.03]],0.68,0,u.blade); box(M.hazard,0,0.142,0.435,0.67,0.02,0.035,0.3,0,0,u.blade);
+    pair(s=>{ prof(M.steel,[[0.34,-0.12],[0.46,-0.13],[0.46,0.02],[0.4,0.1],[0.34,0.06]],0.02,s*0.345,u.blade); for(const y of [-0.05,0.04]) box(M.graphite,s*0.15,y,0.34,0.05,0.05,0.05,0,0,0,u.blade); const a=box(M.orange,s*0.16,-0.02,0.2,0.045,0.055,0.34,0,0,0,u.blade); });
+    bake(u.blade,'blade',{});
   } else if(T==='cart'){
-    mk(Gm.box,M.darkMetal,0,0.17,0,0.44,0.1,0.82,g); wheels([[-0.25,0.27],[0.25,0.27],[-0.25,-0.27],[0.25,-0.27]],0.11);
-    mk(Gm.box,M.orange,0,0.36,0.29,0.42,0.28,0.22,g); mk(Gm.box,M.glass,0,0.42,0.405,0.32,0.11,0.02,g);
-    mk(Gm.box,M.orange,0,0.29,-0.39,0.44,0.14,0.03,g); mk(Gm.box,M.orange,-0.215,0.29,-0.12,0.02,0.14,0.55,g); mk(Gm.box,M.orange,0.215,0.29,-0.12,0.02,0.14,0.55,g);
-    lamps(0.14,0.36,0.41); u.cargo=new THREE.Group(); u.cargo.position.set(0,0.3,-0.12); g.add(u.cargo); dy=0.5; dz=0.27;
-  } else if(T==='bigdrill'){
-    mk(Gm.box,M.tyre,-0.3,0.1,-0.02,0.18,0.2,0.92,g); mk(Gm.box,M.tyre,0.3,0.1,-0.02,0.18,0.2,0.92,g);
-    for(const z of [-0.36,-0.12,0.12,0.36]){ mk(Gm.cyl,M.darkMetal,-0.3,0.1,z,0.07,0.19,0.07,g).rotation.z=Math.PI/2; mk(Gm.cyl,M.darkMetal,0.3,0.1,z,0.07,0.19,0.07,g).rotation.z=Math.PI/2; }
-    mk(Gm.box,M.yellow,0,0.33,-0.06,0.46,0.26,0.66,g); mk(Gm.box,M.hazard,0,0.47,-0.06,0.465,0.03,0.665,g);
-    mk(Gm.box,M.darkMetal,0,0.55,-0.25,0.34,0.14,0.24,g); mk(Gm.box,M.glass,0,0.6,-0.12,0.3,0.12,0.02,g);
-    mk(Gm.box,M.darkMetal,0,0.32,0.33,0.4,0.18,0.16,g);
-    u.bits=[mk(Gm.cone,M.metal,-0.11,0.32,0.58,0.12,0.36,0.12,g),mk(Gm.cone,M.metal,0.11,0.32,0.58,0.12,0.36,0.12,g)];
-    mk(Gm.cyl,M.darkMetal,-0.17,0.6,-0.36,0.03,0.3,0.03,g); mk(Gm.cyl,M.darkMetal,0.17,0.6,-0.36,0.03,0.3,0.03,g);
-    lamps(0.16,0.44,0.26); dy=0.64; dz=-0.25;
+    wheels([[-0.25,0.27],[0.25,0.27],[-0.25,-0.26],[0.25,-0.26]],0.13); prof(M.graphite,[[-0.44,0.15],[-0.44,0.21],[0.44,0.21],[0.47,0.15]],0.3);
+    prof(M.panel,[[0.14,0.2],[0.13,0.33],[0.38,0.33],[0.48,0.27],[0.49,0.18]],0.36); prof(M.orange,[[0.35,0.33],[0.46,0.275],[0.485,0.235],[0.35,0.24]],0.37); seat=cab(0.12,0.4,0.33,0.52,0.32,M.orange,0.1);
+    pair(s=>{ box(M.graphite,s*0.255,0.275,0.27,0.09,0.02,0.24); box(M.graphite,s*0.255,0.275,-0.26,0.09,0.02,0.24); box(M.orange,s*0.225,0.34,-0.17,0.022,0.17,0.56,0,0,-s*0.22); for(const z of [-0.4,-0.17,0.06]) box(M.graphite,s*0.243,0.34,z,0.02,0.18,0.035,0,0,-s*0.22); });
+    box(M.orange,0,0.34,-0.455,0.46,0.17,0.022,0.18); box(M.graphite,0,0.255,-0.17,0.4,0.03,0.56); box(M.hazard,0,0.3,-0.475,0.34,0.045,0.012,0.18); pair(s=>bar(M.metal,[s*0.19,0.42,0.09],[s*0.15,0.57,0.09],0.013)); bar(M.metal,[-0.15,0.57,0.09],[0.15,0.57,0.09],0.013); cell(0,0.19,-0.46,0.14,0.03); lamps(0.13,0.245,0.485);
+    u.cargo=new THREE.Group(); u.cargo.position.set(0,0.31,-0.14); g.add(u.cargo);
+  } else if(T==='bigdrill'){ u.bits=[];
+    tracks(0.3,0.72,0.125,0.19,-0.04); prof(M.panel,[[-0.46,0.18],[-0.5,0.32],[-0.42,0.46],[0.02,0.48],[0.24,0.4],[0.3,0.18]],0.4);
+    pair(s=>{ prof(M.ochre,[[-0.52,0.27],[-0.46,0.325],[0.3,0.325],[0.42,0.25],[0.38,0.24],[0.28,0.29]],0.2,s*0.3); for(const z of [-0.34,-0.1,0.14]) box(M.graphite,s*0.3,0.335,z,0.12,0.02,0.14); box(M.hazard,s*0.407,0.29,-0.1,0.012,0.045,0.6); stack(s*0.15,0.45,-0.42,0.26); bar(M.metal,[s*0.17,0.42,0.12],[s*0.14,0.36,0.36],0.022); bar(M.graphite,[s*0.18,0.44,0.02],[s*0.16,0.39,0.22],0.034); });
+    prof(M.graphite,[[0.24,0.2],[0.24,0.44],[0.32,0.44],[0.39,0.38],[0.39,0.22]],0.42); box(M.hazard,0,0.445,0.29,0.36,0.014,0.07); seat=cab(-0.24,0.14,0.475,0.655,0.3,M.ochre); box(M.graphite,0,0.71,0.0,0.26,0.03,0.05); for(const x of [-0.09,-0.03,0.03,0.09]) box(M.bulb,x,0.71,0.03,0.045,0.026,0.012);
+    prof(M.graphite,[[-0.5,0.36],[-0.46,0.54],[-0.3,0.54],[-0.26,0.45]],0.26); grille(0.36,-0.5,0.26,5); cell(-0.05,0.49,-0.495,0.05,0.06); cell(0.05,0.49,-0.495,0.05,0.06); auger(-0.13,0.31,0.62,0.145,0.42); auger(0.13,0.31,0.62,0.145,0.42); lamps(0.17,0.485,0.18);
   } else if(T==='hauler'){
-    mk(Gm.box,M.darkMetal,0,0.18,-0.04,0.5,0.1,1.16,g); wheels([[-0.27,0.4],[0.27,0.4],[-0.27,-0.12],[0.27,-0.12],[-0.27,-0.38],[0.27,-0.38]],0.12);
-    mk(Gm.box,M.blue,0,0.4,0.42,0.48,0.34,0.24,g); mk(Gm.box,M.glass,0,0.47,0.545,0.38,0.13,0.02,g); mk(Gm.box,M.hazard,0,0.25,0.545,0.48,0.06,0.01,g);
-    mk(Gm.box,M.blue,0,0.3,-0.61,0.5,0.16,0.03,g); mk(Gm.box,M.blue,-0.245,0.3,-0.17,0.02,0.16,0.86,g); mk(Gm.box,M.blue,0.245,0.3,-0.17,0.02,0.16,0.86,g);
-    lamps(0.17,0.4,0.55); u.cargo=new THREE.Group(); u.cargo.position.set(0,0.3,-0.17); g.add(u.cargo); dy=0.6; dz=0.42;
+    wheels([[-0.27,0.4],[0.27,0.4],[-0.27,-0.14],[0.27,-0.14],[-0.27,-0.42],[0.27,-0.42]],0.135,0.11); prof(M.graphite,[[-0.62,0.17],[-0.62,0.24],[0.56,0.24],[0.6,0.17]],0.32);
+    prof(M.panel,[[0.27,0.22],[0.26,0.4],[0.52,0.4],[0.61,0.35],[0.62,0.2]],0.42); prof(M.slate,[[0.5,0.4],[0.605,0.35],[0.615,0.27],[0.5,0.28]],0.43); grille(0.285,0.625,0.2,4); seat=cab(0.25,0.54,0.4,0.61,0.38,M.slate,0.06); prof(M.panel,[[0.2,0.24],[0.2,0.6],[0.255,0.62],[0.255,0.24]],0.38);
+    pair(s=>{ stack(s*0.21,0.3,0.2,0.4); box(M.graphite,s*0.275,0.285,0.4,0.1,0.022,0.26); box(M.graphite,s*0.275,0.285,-0.28,0.1,0.022,0.54); box(M.slate,s*0.255,0.4,-0.22,0.024,0.24,0.8,0,0,-s*0.18); for(const z of [-0.58,-0.34,-0.1,0.14]) box(M.graphite,s*0.275,0.4,z,0.022,0.25,0.045,0,0,-s*0.18); box(M.ochre,s*0.278,0.525,-0.22,0.04,0.03,0.82); });
+    box(M.slate,0,0.4,-0.635,0.52,0.24,0.024,0.14); box(M.hazard,0,0.33,-0.655,0.42,0.05,0.012,0.14); box(M.graphite,0,0.285,-0.22,0.44,0.03,0.8); cell(0,0.2,-0.63,0.2,0.03); lamps(0.16,0.255,0.62);
+    u.cargo=new THREE.Group(); u.cargo.position.set(0,0.35,-0.05); g.add(u.cargo);
   } else if(T==='scout'){
-    mk(Gm.box,M.scout,0,0.2,0,0.34,0.1,0.62,g); wheels([[-0.24,0.22],[0.24,0.22],[-0.24,-0.22],[0.24,-0.22]],0.13);
-    for(const x of [-0.15,0.15]){ mk(Gm.box,M.metal,x,0.38,-0.05,0.025,0.3,0.025,g); mk(Gm.box,M.metal,x,0.52,0.06,0.025,0.025,0.25,g); }
-    mk(Gm.box,M.metal,0,0.53,-0.06,0.32,0.025,0.025,g);
-    u.lamp=mk(Gm.cyl,M.bulb,0,0.58,0.12,0.07,0.06,0.07,g); u.lamp.rotation.x=Math.PI/2;
-    u.dish=new THREE.Group(); u.dish.position.set(0,0.6,-0.12); g.add(u.dish); mk(Gm.hemi,M.metal,0,0.04,0,0.09,0.03,0.09,u.dish).rotation.x=Math.PI/2.4;
-    lamps(0.1,0.27,0.31); dy=0.36; dz=-0.06;
+    wheels([[-0.25,0.27],[0.25,0.27],[-0.25,-0.25],[0.25,-0.25]],0.145,0.09); prof(M.scout,[[-0.3,0.16],[-0.32,0.24],[-0.1,0.25],[0.08,0.25],[0.36,0.21],[0.4,0.15]],0.24); prof(M.panel,[[0.06,0.25],[0.12,0.29],[0.34,0.225],[0.36,0.2]],0.16);
+    pair(s=>{ bar(M.metal,[s*0.13,0.25,0.1],[s*0.12,0.53,-0.02],0.013); bar(M.metal,[s*0.12,0.53,-0.02],[s*0.12,0.53,-0.2],0.013); bar(M.metal,[s*0.12,0.53,-0.2],[s*0.12,0.26,-0.34],0.013); bar(M.metal,[s*0.12,0.38,0.04],[s*0.12,0.38,-0.27],0.01); for(const z of [0.27,-0.25]){ bar(M.graphite,[s*0.1,0.19,z],[s*0.22,0.145,z],0.018); bar(M.ochre,[s*0.11,0.27,z-0.02],[s*0.2,0.16,z],0.016); prof(M.scout,[[z-0.12,0.285],[z-0.06,0.315],[z+0.06,0.315],[z+0.12,0.285],[z+0.06,0.3],[z-0.06,0.3]],0.09,s*0.25); } });
+    for(const z of [-0.02,-0.2]) bar(M.metal,[-0.12,0.53,z],[0.12,0.53,z],0.013); box(M.graphite,0,0.29,-0.08,0.15,0.05,0.13); box(M.graphite,0,0.37,-0.155,0.15,0.16,0.035,-0.15); bar(M.graphite,[0,0.28,0.1],[0,0.35,0.03],0.01); cyl(M.graphite,0,0.355,0.025,0.035,0.012,1.0);
+    box(M.graphite,0,0.27,-0.28,0.17,0.1,0.12); cell(0,0.28,-0.35,0.1,0.05); box(M.graphite,0,0.555,0.0,0.24,0.035,0.035); for(const x of [-0.085,-0.03,0.03,0.085]) box(M.bulb,x,0.555,0.022,0.042,0.028,0.012); bar(M.metal,[-0.11,0.5,-0.21],[-0.13,0.9,-0.27],0.005); box(M.orange,-0.165,0.87,-0.27,0.07,0.045,0.006);
+    u.dish=new THREE.Group(); u.dish.position.set(0.04,0.545,-0.17); g.add(u.dish); cyl(M.metal,0,0.03,0,0.012,0.07,0,0,u.dish); const d=mk(Gm.hemi,M.panel,0,0.08,0.03,0.085,0.035,0.085,u.dish); d.rotation.x=-1.1; mk(Gm.sph,M.cyan2,0,0.1,0.06,0.014,0.014,0.014,u.dish); lamps(0.09,0.235,0.37,0.03); seat=[0.31,-0.08];
   } else if(T==='cooler'){
-    mk(Gm.box,M.darkMetal,0,0.17,0,0.44,0.1,0.86,g); wheels([[-0.25,0.3],[0.25,0.3],[-0.25,-0.3],[0.25,-0.3]],0.11);
-    mk(Gm.box,M.coolBlue,0,0.37,0.32,0.42,0.3,0.2,g); mk(Gm.box,M.glass,0,0.44,0.425,0.32,0.11,0.02,g);
-    const tank=mk(Gm.cyl,M.tank,0,0.38,-0.12,0.19,0.6,0.19,g); tank.rotation.x=Math.PI/2;
-    mk(Gm.box,M.hazard,0,0.38,-0.12,0.4,0.06,0.02,g).position.z=0.0;
-    u.nozzle=mk(Gm.cyl,M.metal,0,0.54,0.38,0.025,0.25,0.025,g); u.nozzle.rotation.x=1.1;
-    lamps(0.14,0.36,0.43); dy=0.54; dz=0.3;
+    wheels([[-0.25,0.29],[0.25,0.29],[-0.25,-0.1],[0.25,-0.1],[-0.25,-0.34],[0.25,-0.34]],0.115); prof(M.graphite,[[-0.5,0.15],[-0.5,0.215],[0.46,0.215],[0.49,0.15]],0.3); prof(M.panel,[[0.17,0.2],[0.16,0.34],[0.39,0.34],[0.48,0.29],[0.5,0.18]],0.36); prof(M.coolBlue,[[0.37,0.34],[0.475,0.29],[0.495,0.23],[0.37,0.24]],0.37); seat=cab(0.15,0.42,0.34,0.53,0.32,M.coolBlue,0.09);
+    cyl(M.tank,0,0.385,-0.17,0.165,0.5,V); for(const s of [-1,1]) mk(Gm.sph,M.tank,0,0.385,-0.17+s*0.25,0.165,0.165,0.07,g); for(const z of [-0.36,-0.17,0.02]) cyl(M.coolBlue,0,0.385,z,0.172,0.03,V); box(M.graphite,0,0.24,-0.17,0.22,0.06,0.5); pair(s=>{ box(M.airGlow,s*0.166,0.385,-0.265,0.012,0.05,0.11); box(M.airGlow,s*0.166,0.385,-0.075,0.012,0.05,0.11); box(M.graphite,s*0.255,0.25,0.29,0.09,0.02,0.24); box(M.graphite,s*0.255,0.25,-0.22,0.09,0.02,0.46); });
+    cyl(M.ochre,0,0.56,-0.17,0.05,0.035); cyl(M.graphite,0,0.585,-0.17,0.06,0.02); { const r=mk(Gm.torus,M.copper,0,0.4,-0.445,0.085,0.085,0.2,g); } cell(0,0.2,-0.5,0.14,0.03); bar(M.copper,[0.12,0.53,-0.12],[0.12,0.6,0.1],0.016);
+    u.nozzle=new THREE.Group(); u.nozzle.position.set(0,0.58,0.24); u.nozzle.rotation.x=1.1; g.add(u.nozzle); cyl(M.graphite,0,0,0,0.045,0.06,0,0,u.nozzle); cyl(M.metal,0,0.14,0,0.024,0.26,0,0,u.nozzle); cyl(M.coolBlue,0,0.28,0,0.042,0.05,0,0,u.nozzle); cyl(M.airGlow,0,0.31,0,0.03,0.012,0,0,u.nozzle); lamps(0.13,0.235,0.495);
   } else if(T==='hunter'){
-    mk(Gm.box,M.tyre,-0.24,0.09,0,0.14,0.18,0.72,g); mk(Gm.box,M.tyre,0.24,0.09,0,0.14,0.18,0.72,g);
-    mk(Gm.box,M.purple,0,0.28,0,0.4,0.2,0.62,g); mk(Gm.box,M.hazard,0,0.39,0.26,0.405,0.03,0.1,g);
-    u.turret=new THREE.Group(); u.turret.position.set(0,0.45,-0.02); g.add(u.turret);
-    mk(Gm.cyl,M.darkMetal,0,0,0,0.15,0.1,0.15,u.turret); const barrel=mk(Gm.cyl,M.metal,0,0.02,0.2,0.035,0.3,0.035,u.turret); barrel.rotation.x=Math.PI/2;
-    u.gem=mk(Gm.oct,M.crystal,0,0.13,0,0.06,0.1,0.06,u.turret);
-    lamps(0.13,0.32,0.31); dy=0.55; dz=-0.18;
+    tracks(0.25,0.54,0.105,0.15); prof(M.purple,[[-0.34,0.16],[-0.4,0.27],[-0.3,0.37],[0.1,0.37],[0.4,0.22],[0.34,0.14]],0.34); pair(s=>{ prof(M.panel,[[-0.4,0.225],[-0.35,0.285],[0.22,0.285],[0.42,0.2],[0.34,0.2],[0.2,0.24]],0.165,s*0.25); box(M.cyan2,s*0.337,0.258,-0.08,0.008,0.016,0.34); box(M.graphite,s*0.13,0.385,-0.25,0.05,0.03,0.12); }); box(M.hazard,0,0.305,0.255,0.24,0.012,0.09,0.45); grille(0.24,-0.405,0.2,3); cell(0,0.345,-0.385,0.12,0.03);
+    u.turret=new THREE.Group(); u.turret.position.set(0,0.39,-0.05); g.add(u.turret); const t=u.turret; cyl(M.graphite,0,0,0,0.16,0.045,0,0,t); mk(profGeo([[-0.17,0.02],[-0.15,0.13],[0.03,0.15],[0.14,0.08],[0.15,0.02]],0.24),M.purple,0,0,0,1,1,1,t); pair(s=>mk(profGeo([[-0.12,0.03],[-0.1,0.11],[0.02,0.11],[0.1,0.04]],0.03),M.panel,s*0.135,0,0,1,1,1,t));
+    cyl(M.graphite,0,0.075,0.2,0.032,0.24,V,0,t); for(const z of [0.17,0.23,0.29]) cyl(M.cyan2,0,0.075,z,0.042,0.016,V,0,t); for(let k=0;k<3;k++){ const a=k*Math.PI*2/3+V; box(M.metal,Math.cos(a)*0.036,0.075+Math.sin(a)*0.036,0.35,0.016,0.016,0.13,0,0,0,t); } cyl(M.graphite,0,0.155,-0.06,0.055,0.03,0,0,t); bake(t,'turret',{});
+    u.gem=mk(Gm.oct,M.crystal,0,0.225,-0.06,0.042,0.08,0.042,t); lamps(0.14,0.31,0.24,0.03); seat=null;
   }
-  if(u.bits) for(const b of u.bits) b.rotation.x=Math.PI/2;
-  u.cargoSig='';
-  u.driver=mk(Gm.hemi,M.helmet,0,dy,dz,0.08,0.08,0.08,g);
+  u.cargoSig=''; u.driver=new THREE.Group(); g.add(u.driver);
+  if(seat){ u.driver.position.set(0,seat[0],seat[1]); box(M.suit,0,0.05,0,0.11,0.1,0.075,0,0,0,u.driver); box(M.hivis,0,0.055,0,0.114,0.018,0.079,0,0,0,u.driver); mk(Gm.sph,M.skin,0,0.125,0.004,0.036,0.036,0.036,u.driver); mk(Gm.hemi,M.helmet,0,0.133,0,0.045,0.045,0.045,u.driver); pair(s=>box(M.suit,s*0.06,0.045,0.05,0.026,0.026,0.09,0.2,0,0,u.driver)); bake(u.driver,'driver',{}); }
   bake(g,'v:'+T,u);
   g.scale.setScalar(1.15*(VT[T].size||1)); g.userData=u; return g;
 }
+const lugM=new THREE.Matrix4();
+function runTracks(u,roll){ const {L,r,z,x,n}=u.track, P=2*L+2*Math.PI*r; let c=0;
+  for(const s of [-1,1]) for(let k=0;k<n;k++){ let d=(((k/n)*P+roll)%P+P)%P, a,py,pz;
+    if(d<L){ a=0; py=2*r; pz=-L/2+d; } else if((d-=L)<Math.PI*r){ a=d/r; py=r+Math.cos(a)*r; pz=L/2+Math.sin(a)*r; } else if((d-=Math.PI*r)<L){ a=Math.PI; py=0; pz=L/2-d; } else { a=Math.PI+(d-L)/r; py=r+Math.cos(a)*r; pz=-L/2+Math.sin(a)*r; }
+    lugM.makeRotationX(a); lugM.setPosition(s*x,py,z+pz); u.lugs.setMatrixAt(c++,lugM); } u.lugs.instanceMatrix.needsUpdate=true; }
 function makeCreature(c){
   const g=new THREE.Group(),u={};
   u.mat=new THREE.MeshPhongMaterial({color:0x5d4d6e,flatShading:true,shininess:15,emissive:0x000000});
@@ -1517,15 +1545,16 @@ function syncEntities(){
     g.rotation.z=mn.state==='stun'?Math.sin(tm*10)*0.25:0;
     const s=mn.state==='teleport'?clamp(1-mn.tt/1.5,0.05,1):1; g.scale.set(1.1,1.1*s,1.1); }
   for(const v of G.vehicles){ const g=entMesh('v'+v.id,makeVehicle,v), u=g.userData;
-    g.position.set(v.x,0,v.y); g.rotation.y=Math.PI/2-v.dir; u.driver.visible=!!v.driver;
-    if(u.bits) for(const b of u.bits) b.rotation.y+=(v.state==='work'?0.9:v.moving?0.15:0);
+    g.position.set(v.x,0,v.y); g.rotation.y=Math.PI/2-v.dir; u.driver.visible=!!v.driver; for(const q of u.beams) q.visible=!!v.driver;
+    if(v.moving) u.roll=(u.roll||0)+0.05; if(u.lugs&&u.rolled!==u.roll){ u.rolled=u.roll; runTracks(u,u.roll||0); } if(u.lugs&&u.rolled===undefined&&!u.init){ u.init=1; runTracks(u,0); }
+    if(u.bits) u.bits.forEach((b,k)=>{ b.rotation.y-=(k?-1:1)*(v.state==='work'?0.55:v.moving?0.1:0); });
     if(u.dish) u.dish.rotation.y=tm*3;
     if(u.turret) u.turret.rotation.y=(v.aim!==undefined?Math.PI/2-v.aim:Math.PI/2-v.dir)-g.rotation.y;
     if(u.gem) u.gem.rotation.y=tm*2;
     if(u.nozzle) u.nozzle.rotation.z=v.state==='work'?Math.sin(tm*6)*0.3:0;
     if(u.blade) u.blade.position.y=0.14+(v.state==='work'?Math.abs(Math.sin(tm*9))*0.05:0);
     if(u.wheels&&v.moving) for(const w of u.wheels) w.rotation.x+=0.25;
-    g.position.y=v.state==='work'?Math.sin(tm*50)*0.01:0; g.rotation.z=v.state==='stun'?Math.sin(tm*10)*0.08:0;
+    g.position.y=v.state==='work'?Math.sin(tm*50)*0.01:v.moving?Math.abs(Math.sin(v.anim*9))*0.012:0; g.rotation.z=v.state==='stun'?Math.sin(tm*10)*0.08:0;
     if(u.cargo){ const sig=v.cargo.map(c=>c.type[0]).join(''); if(sig!==u.cargoSig){ u.cargo.clear(); v.cargo.forEach((c,k)=>{ const m=resMesh(c.type,1.2); m.position.set((k%2?0.1:-0.1),0.06,0.16-Math.floor(k/2)*0.2); u.cargo.add(m); }); u.cargoSig=sig; } } }
   for(const c of G.creatures){ if(!G.rev[tileOfE(c)]) continue; const g=entMesh('c'+c.id,makeCreature,c), u=g.userData;
     let s=1; if(c.state==='emerge') s=0.3+0.7*(1-clamp(c.tt/1.6,0,1)); if(c.state==='burrow') s=clamp(c.tt/1.1,0,1);
@@ -1556,8 +1585,8 @@ function render3d(){
   // light pool: the sources nearest the camera focus get the 8 real lights
   const cand=[];
   for(const mn of G.miners) if(mn.state!=='lost'&&mn.state!=='driving') cand.push([mn.x+Math.cos(mn.dir)*0.25,0.75,mn.y+Math.sin(mn.dir)*0.25,0xffd9a0,1.5,5.2,0]);
-  for(const v of G.vehicles){ const sc=VT[v.type].scout; cand.push([v.x+Math.cos(v.dir)*(sc?1.2:0.5),sc?0.9:0.6,v.y+Math.sin(v.dir)*(sc?1.2:0.5),sc?0xe8f4ff:0xfff2d0,v.driver?(sc?2.3:1.7):0.6,sc?8.5:6,0]); }
-  for(const b of G.buildings){ const c=bCenter(b); cand.push([c.x,1.2,c.y,BT[b.type].lc,b.built?1.35:0.6,BT[b.type].light*1.15,-1]); }
+  for(const v of G.vehicles){ const sc=VT[v.type].scout; cand.push([v.x+Math.cos(v.dir)*(sc?1.2:0.5),sc?0.9:0.6,v.y+Math.sin(v.dir)*(sc?1.2:0.5),sc?0xe8f4ff:0xfff2d0,v.driver?(sc?1.7:1.05):0.35,sc?8.5:6,0]); }
+  for(const b of G.buildings){ const c=bCenter(b); cand.push([c.x,1.2,c.y,BT[b.type].lc,b.built?0.95:0.5,BT[b.type].light*1.15,-1]); }
   for(const bm of G.beams) cand.push([bm.x2,0.6,bm.y2,0x9ffff5,2.5,3,-3]);
   const x0=Math.max(0,Math.floor(cam.x-cam.dist*1.3)), x1=Math.min(G.W-1,Math.ceil(cam.x+cam.dist*1.3)), y0=Math.max(0,Math.floor(cam.y-cam.dist*1.3)), y1=Math.min(G.H-1,Math.ceil(cam.y+cam.dist*1.3));
   for(let y=y0;y<=y1;y+=2) for(let x=x0;x<=x1;x+=2){ const i=idx(x,y); if(G.rev[i]&&G.t[i]===LAVA) cand.push([x+0.5,0.5,y+0.5,0xff5a1a,1.2,3.2,3]); }
