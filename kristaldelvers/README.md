@@ -23,10 +23,11 @@ Open `index.html` in een browser, meer is niet nodig. Het werkt met muis en toet
 - Doel per missie staat bovenin. Haal het voordat de zuurstof (of de tijd) op is.
 
 ## Grafisch
-- three.js met filmische tonemapping, zachte schaduwen, ambient occlusion op rots en vloer, procedurele rots- en vloertextuur
-- Gloed rond kristallen, lava en lampen, zwevend stof, vignet
+- Doorlopend rotslandschap (geen losse blokken), per stuk opnieuw opgebouwd waar de kaart verandert
+- Eigen shaders voor stromende lava en water, HDR-weergave met bloom, zachte schaduwen
+- Zeven gedetailleerde gebouwen met verlichte ramen en bewegende onderdelen, samengevoegd per materiaal
 - Levende 3D-mijn achter het startscherm
-- Beeldkwaliteit Mooi/Snel in het menu (Snel: geen schaduwen, lagere resolutie)
+- Beeldkwaliteit Mooi/Snel in het menu; op trage toestellen schakelt het spel zelf naar Snel
 
 ## Mechanics
 - Taakwachtrij met automatische toewijzing en BFS-padvinding
