@@ -22,6 +22,8 @@ Open `index.html` in een browser, meer is niet nodig. Het werkt met muis en toet
 - **Kies**: selecteer een delver en tik op een doel om die delver direct te sturen.
 - Doel per missie staat bovenin. Haal het voordat de zuurstof (of de tijd) op is.
 
+- **Terugsturen en slopen**: voertuigen en gebouwen geven alle kristallen en de helft van het erts terug. Zijn er echt te weinig kristallen over, dan schudt een aardschok nieuwe los.
+
 ## Grafisch
 - Doorlopend rotslandschap (geen losse blokken), per stuk opnieuw opgebouwd waar de kaart verandert
 - Eigen shaders voor stromende lava en water, HDR-weergave met bloom, zachte schaduwen

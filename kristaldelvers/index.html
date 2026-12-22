@@ -72,6 +72,10 @@ button:focus-visible{outline:2px solid var(--hazard);outline-offset:2px}
 
 /* ---------- Info panel & toasts ---------- */
 #panel{position:fixed;left:max(10px,var(--sal));bottom:calc(84px + var(--sab));width:min(290px,calc(100vw - 20px));padding:10px 12px;z-index:5;display:flex;flex-direction:column;gap:6px}
+#panel{max-height:min(62vh,calc(100vh - 250px));overflow-y:auto}
+#panel .veh{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#panel .veh .btn{padding:6px 8px;text-align:left;line-height:1.25}
+#panel .veh small{display:block;font-weight:500;opacity:.8;font-size:11px}
 #panel h3{margin:0;font-family:var(--f-display);font-weight:400;font-size:14px;letter-spacing:.03em;color:var(--hazard)}
 #panel p{margin:0;color:var(--muted);font-size:12px;line-height:1.4}
 #panel .row{display:flex;gap:6px;flex-wrap:wrap}
@@ -239,7 +243,7 @@ button:focus-visible{outline:2px solid var(--hazard);outline-offset:2px}
     </section>
     <div class="howto">
       <div><h4>Opdrachten geven</h4>Markeer muren met <b>Boren</b> en puin met <b>Ruimen</b>. Zonder opdracht boren en ruimen delvers zelf (in te stellen via ☰), en ze brengen kristallen en erts naar je kamp.</div>
-      <div><h4>Voertuigen</h4>Bouw een <b>Voertuigdok</b> voor de <b>Boormachine</b>, <b>Puinschuiver</b>, <b>Transportwagen</b>, <b>Verkenner</b> en <b>Koelwagen</b>. Breid het uit tot <b>Zwaar Dok</b> voor de <b>Rotsvreter</b>, <b>Kristaltruck</b> en <b>Kruiperjager</b>. Een vrije delver stapt vanzelf in.</div>
+      <div><h4>Voertuigen</h4>Bouw een <b>Voertuigdok</b> voor de <b>Boormachine</b>, <b>Puinschuiver</b>, <b>Transportwagen</b>, <b>Verkenner</b> en <b>Koelwagen</b>. Breid het uit tot <b>Zwaar Dok</b> voor de <b>Rotsvreter</b>, <b>Kristaltruck</b> en <b>Kruiperjager</b>. Een vrije delver stapt vanzelf in. Kristallen nodig? Stuur een voertuig terug of sloop een gebouw: je krijgt alle kristallen terug.</div>
       <div><h4>Besturing</h4>Muis: klik voor actie, rechts slepen of WASD om te kijken, scrollen om te zoomen, Q/E om te draaien, L voor helderheid. Touch: tikken, slepen, knijpen om te zoomen en met twee vingers draaien. Het zonnetje rechts regelt de helderheid.</div>
       <div><h4>Gevaren</h4>Brokkelsteen kan instorten. Zonder Luchtzuiveraar loopt de zuurstof leeg. Rotskruipers stelen kristallen, en daartegen helpt een Wachttoren.</div>
     </div>
@@ -529,7 +533,7 @@ function bfs(start){
 }
 function pathFrom(par,start,target){ const p=[]; let c=target, guard=0; while(c!==start&&c>=0&&guard++<10000){ p.push(c); c=par[c]; } return c===start?p.reverse():null; }
 
-function newGame(mi,custom,demo){
+function newGame(mi,custom,demo){ $('#toasts').innerHTML='';
   const m=custom||applyCampDiff(MISSIONS[mi],campDiff,mi), map=generateMap(m), N=map.W*map.H;
   G={mi,m,W:map.W,H:map.H,t:map.t,rev:new Uint8Array(N),vari:new Float32Array(N),marks:new Map(),claims:new Map(),
      buildings:[],bmap:new Int32Array(N).fill(-1),miners:[],vehicles:[],items:[],creatures:[],parts:[],beams:[],texts:[],pulses:[],
@@ -881,6 +885,32 @@ function buildVehicle(type,garage){
   burst(c.x,c.y,'#ffd55e',20,0.5); Snd.play('build'); toast(spec.name+' staat klaar. Een delver stapt zo in.','good'); return v;
 }
 
+/* ---------- recycling: crystals always come back in full, ore for half ---------- */
+function vehRefund(v){ const c=VT[v.type].cost; return {ore:Math.floor(c.ore/2),crystal:c.crystal}; }
+function bldRefund(b){ const c=BT[b.type].cost, h=b.heavy?HEAVY_DOCK_COST:{ore:0,crystal:0}; return {ore:Math.floor((c.ore+h.ore)/2),crystal:c.crystal+h.crystal}; }
+function refundText(r){ return [r.crystal?r.crystal+' kristal':'',r.ore?r.ore+' erts':''].filter(Boolean).join(' en '); }
+function giveBack(r,x,y){ G.res.ore+=r.ore; G.res.crystal+=r.crystal; if(r.crystal) floatText(x,y,'+'+r.crystal+' kristal','#5ff3e4'); else floatText(x,y,'+'+r.ore+' erts','#e8873a'); burst(x,y,'#5ff3e4',18,0.4); }
+function recycleVehicle(v){ exitVehicle(v); G.vehicles=G.vehicles.filter(o=>o!==v); releaseKey('v'+v.id); giveBack(vehRefund(v),v.x,v.y); G.marksDirty=true; Snd.play('tele'); }
+function recycleAll(){ let c=0,o=0; for(const v of G.vehicles.slice()){ const r=vehRefund(v); c+=r.crystal; o+=r.ore; recycleVehicle(v); } toast('Alle voertuigen teruggestuurd: '+refundText({crystal:c,ore:o})+' terug.','good'); }
+function demolish(b){ const c=bCenter(b); removeBuilding(b); giveBack(bldRefund(b),c.x,c.y); Snd.play('crumble'); toast(BT[b.type].name+' gesloopt.'); }
+
+/* A mission must never become unwinnable because the crystals were spent, stolen or sealed off. */
+function crystalCheck(){
+  const m=G.m, base=G.buildings.find(b=>b.type==='base'); if(!base) return;
+  let need=m.target||0; if(m.build) for(const [k,n] of Object.entries(m.build)){ const have=k==='heavy'?G.buildings.filter(b=>b.heavy).length:G.buildings.filter(b=>b.type===k).length; need+=Math.max(0,n-have)*(k==='heavy'?HEAVY_DOCK_COST.crystal:BT[k].cost.crystal); }
+  if(!need) return;
+  let back=0; for(const v of G.vehicles) back+=vehRefund(v).crystal; for(const b of G.buildings) if(b.built&&!(m.build&&(m.build[b.type]||b.heavy))) back+=bldRefund(b).crystal;
+  const hard=G.turbo||hasDrillVehicle()||G.res.crystal+back>=2, N=G.t.length, seen=new Uint8Array(N), st=idx(base.x,base.y), q=[st]; seen[st]=1; let left=G.res.crystal;
+  while(q.length){ const i=q.pop(), x=i%G.W, y=(i/G.W)|0; if(G.t[i]===CRYSTAL) left+=2;
+    for(const d of DIRS4){ const nx=x+d[0],ny=y+d[1]; if(!inb(nx,ny)) continue; const n=idx(nx,ny), t=G.t[n]; if(seen[n]||t===SOLID||t===LAVA||t===WATER||(t===HARD&&!hard)) continue; seen[n]=1; q.push(n); } }
+  for(const it of G.items) if(it.type==='crystal'&&(it.carriedBy||seen[tileOfE(it)])) left++;
+  if(left>=need) return;
+  if(left+back>=need){ if(!(G.time<(G.warned.recycle||0))){ G.warned.recycle=G.time+75; toast('Te weinig kristallen over. Tik op een voertuig en kies Terugsturen: je krijgt alle kristallen terug.','warn'); } return; }
+  const {dist}=bfs(st), spots=[]; for(let i=0;i<N;i++) if(dist[i]>=2&&dist[i]<=12&&G.bmap[i]<0) spots.push(i); if(!spots.length) return;
+  const i=spots[Math.floor(Math.random()*spots.length)], x=i%G.W, y=(i/G.W)|0; for(let k=0;k<Math.min(3,need-left-back);k++) spawnItem('crystal',x,y);
+  burst(x+0.5,y+0.5,'#5ff3e4',26,1.2); cam.shake=0.5; Snd.play('rumble'); toast('Een aardschok schudt nieuwe kristallen los!','good');
+}
+
 /* direct orders for a selected delver or vehicle */
 function commandUnit(u,i){
   if(u.kind==='vehicle') return commandVehicle(u,i);
@@ -997,6 +1027,7 @@ function update(dt){
   for(const b of G.beams) b.life-=dt; G.beams=G.beams.filter(b=>b.life>0);
   for(const t of G.texts){ t.life-=dt; t.h+=dt*0.5; } G.texts=G.texts.filter(t=>t.life>0);
   cam.shake=Math.max(0,cam.shake-dt);
+  if(!G.demo&&G.time>=(G.nextCheck||25)){ G.nextCheck=G.time+8; crystalCheck(); }
   if(G.time>=G.nextErode){ G.nextErode=G.time+G.m.erode*(0.7+Math.random()*0.6); erodeLava(); }
   if(goalList(G.m,true).every(g=>g.ok)) endGame(true);
   else if(G.m.limit&&G.time>=G.m.limit) endGame(false,'De tijd is om. Grauwdal kon niet langer wachten.');
@@ -1845,7 +1876,7 @@ function updatePanel(force){
     else if(sel.kind==='vehicle'){ if(!G.vehicles.includes(o)) sel=null; else { const st=vehicleStatus(o), d=o.driver?G.miners.find(m=>m.id===o.driver):null;
       sig='v'+o.id+st+(d?d.id:0)+o.cargo.length+o.locked;
       html=`<h3>${VT[o.type].name}</h3><p>${st}</p><p>${d?'Bestuurder: '+d.name+'.':'Geen bestuurder.'}${VT[o.type].cap?' Lading: '+o.cargo.length+'/'+VT[o.type].cap+'.':''} ${VT[o.type].desc}</p>
-        <div class="row">${o.driver?'<button class="btn" data-act="exit">Uitstappen</button>':o.locked?'<button class="btn primary" data-act="unlock">Laat bemannen</button>':''}<button class="btn" data-act="desel">Klaar</button></div>`; } }
+        <div class="row">${o.driver?'<button class="btn" data-act="exit">Uitstappen</button>':o.locked?'<button class="btn primary" data-act="unlock">Laat bemannen</button>':''}<button class="btn" data-act="recycle">Terugsturen · ${refundText(vehRefund(o))} terug</button><button class="btn" data-act="desel">Klaar</button></div>`; } }
     else if(sel.kind==='creature'){ if(!G.creatures.includes(o)) sel=null; else { sig='c'+o.id+o.hp+o.state;
       html=`<h3>Rotskruiper</h3><p>${o.state==='flee'?'Vlucht terug de wand in':'Op zoek naar kristallen'} · ${o.hp} leven</p><p>Een Wachttoren in de buurt jaagt hem weg.</p>`; } }
     else if(sel.kind==='building'){ if(!G.buildings.includes(o)) sel=null; else { const d=BT[o.type]; let extra='';
@@ -1854,10 +1885,12 @@ function updatePanel(force){
         extra=`<p>${n} van max. ${MAX_MINERS} delvers.</p><div class="row"><button class="btn primary" data-act="tele" ${ok?'':'disabled'}>Teleporteer delver · ${TELEPORT_COST} erts</button></div>`; }
       else if(o.type==='shop'){ extra=G.turbo?'<p>Turboboor actief: alle delvers boren sneller en kunnen harde rots aan.</p>':`<div class="row"><button class="btn primary" data-act="turbo" ${canAfford(TURBO_COST)?'':'disabled'}>Turboboor · ${TURBO_COST.ore} erts, ${TURBO_COST.crystal} kristal</button></div>`; }
       else if(o.type==='garage'){ const full=G.vehicles.length>=MAX_VEHICLES;
-        extra=`<p>${G.vehicles.length} van max. ${MAX_VEHICLES} voertuigen.</p><div class="row">`+Object.entries(VT).filter(([k,s])=>!s.heavy||o.heavy).map(([k,s])=>`<button class="btn primary" data-act="veh" data-vt="${k}" ${canAfford(s.cost)&&!full?'':'disabled'}>${s.name} · ${s.cost.ore} erts, ${s.cost.crystal} kristal</button>`).join('')+'</div>'
+        extra=`<p>${G.vehicles.length} van max. ${MAX_VEHICLES} voertuigen.</p><div class="veh">`+Object.entries(VT).filter(([k,s])=>!s.heavy||o.heavy).map(([k,s])=>`<button class="btn primary" data-act="veh" data-vt="${k}" ${canAfford(s.cost)&&!full?'':'disabled'}>${s.name}<small>${s.cost.ore} erts, ${s.cost.crystal} kristal</small></button>`).join('')+'</div>'
           +(o.heavy?'':`<p>Zwaar Dok: ontgrendelt de Rotsvreter, de Kristaltruck en de Kruiperjager.</p><div class="row"><button class="btn" data-act="heavy" ${canAfford(HEAVY_DOCK_COST)?'':'disabled'}>Uitbreiden tot Zwaar Dok · ${HEAVY_DOCK_COST.ore} erts, ${HEAVY_DOCK_COST.crystal} kristal</button></div>`); }
       else if(o.type==='air'){ extra=`<p>Totaal ${countBuilt('air')*5} plekken lucht voor ${activeMiners().length} delvers.</p>`; }
-      sig='b'+o.id+o.built+!!o.heavy+Math.round(o.progress*20)+extra.length+G.res.ore+G.res.crystal+G.turbo+G.vehicles.length;
+      if(o.type==='garage'&&o.built&&G.vehicles.length){ const r=G.vehicles.map(vehRefund).reduce((a,c)=>({ore:a.ore+c.ore,crystal:a.crystal+c.crystal}),{ore:0,crystal:0}); extra+=`<div class="row"><button class="btn" data-act="recycleall">${sel.sure==='all'?'Zeker weten? Tik nog eens':'Alle voertuigen terugsturen · '+refundText(r)+' terug'}</button></div>`; }
+      if(o.built&&o.type!=='base') extra+=`<div class="row"><button class="btn" data-act="demolish">${sel.sure==='dem'?'Zeker weten? Tik nog eens':'Slopen · '+refundText(bldRefund(o))+' terug'}</button></div>`;
+      sig='b'+o.id+o.built+(sel.sure||'')+!!o.heavy+Math.round(o.progress*20)+extra.length+G.res.ore+G.res.crystal+G.turbo+G.vehicles.length;
       html=`<h3>${o.heavy?'Zwaar Dok':d.name}</h3><p>${d.desc}</p>${extra}`; } }
     else if(sel.kind==='tile'){ const v=G.t[sel.obj]; sig='t'+sel.obj+v+G.turbo; let h=INFO[v].hint; if(v===HARD&&G.turbo) h='Met de Turboboor kun je hier doorheen.';
       html=`<h3>${INFO[v].name}</h3><p>${h}</p>`; }
@@ -1871,6 +1904,9 @@ $('#panel').addEventListener('click',e=>{ const b=e.target.closest('[data-act]')
   else if(a==='veh'){ buildVehicle(b.dataset.vt,sel.obj); G.marksDirty=true; }
   else if(a==='heavy'){ if(canAfford(HEAVY_DOCK_COST)){ pay(HEAVY_DOCK_COST); sel.obj.heavy=true; Snd.play('build'); toast('Zwaar Dok klaar: Rotsvreter, Kristaltruck en Kruiperjager beschikbaar.','good'); } }
   else if(a==='exit'){ exitVehicle(sel.obj); }
+  else if(a==='recycle'){ const v=sel.obj; recycleVehicle(v); toast(VT[v.type].name+' teruggestuurd: '+refundText(vehRefund(v))+' terug.','good'); sel=null; }
+  else if(a==='recycleall'){ if(sel.sure==='all'){ sel.sure=''; recycleAll(); } else sel.sure='all'; }
+  else if(a==='demolish'){ if(sel.sure==='dem'){ demolish(sel.obj); sel=null; } else sel.sure='dem'; }
   else if(a==='unlock'){ sel.obj.locked=false; }
   else if(a==='cancelb'){ const o=sel.obj; G.res.ore+=BT[o.type].cost.ore; G.res.crystal+=BT[o.type].cost.crystal; removeBuilding(o); sel=null; }
   updatePanel(true); });
