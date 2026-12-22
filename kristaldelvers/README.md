@@ -22,6 +22,12 @@ Open `index.html` in een browser, meer is niet nodig. Het werkt met muis en toet
 - **Kies**: selecteer een delver en tik op een doel om die delver direct te sturen.
 - Doel per missie staat bovenin. Haal het voordat de zuurstof (of de tijd) op is.
 
+## Grafisch
+- three.js met filmische tonemapping, zachte schaduwen, ambient occlusion op rots en vloer, procedurele rots- en vloertextuur
+- Gloed rond kristallen, lava en lampen, zwevend stof, vignet
+- Levende 3D-mijn achter het startscherm
+- Beeldkwaliteit Mooi/Snel in het menu (Snel: geen schaduwen, lagere resolutie)
+
 ## Mechanics
 - Taakwachtrij met automatische toewijzing en BFS-padvinding
 - Fog of war: verborgen grotten worden zichtbaar zodra je erin doorbreekt
