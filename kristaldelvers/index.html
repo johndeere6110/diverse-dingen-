@@ -280,7 +280,7 @@ const isOpenT = t => t===FLOOR || t===RUBBLE || t===LAVA || t===WATER;
 const BT = {
   base:  {name:'Basiskamp', w:2,h:2, cost:{ore:0,crystal:0}, store:1, light:6, lc:0xbfe8ff, desc:'Afleverpunt en teleporter voor nieuwe delvers.'},
   depot: {name:'Opslagdepot', w:1,h:1, cost:{ore:4,crystal:0}, store:1, light:4, lc:0xffd9a0, desc:'Extra afleverpunt, scheelt looptijd.'},
-  air:   {name:'Luchtzuiveraar', w:1,h:1, cost:{ore:6,crystal:3}, light:4, lc:0xa8c8ff, desc:'Levert lucht voor 5 delvers.'},
+  air:   {name:'Luchtzuiveraar', w:1,h:1, cost:{ore:6,crystal:3}, light:4, lc:0xa8c8ff, desc:'Levert lucht voor 8 delvers.'},
   shop:  {name:'Werkplaats', w:1,h:1, cost:{ore:8,crystal:0}, light:4, lc:0xffd9a0, desc:'Ontgrendelt de Turboboor voor harde rots.'},
   garage:{name:'Voertuigdok', w:1,h:1, cost:{ore:8,crystal:1}, light:4.5, lc:0xffe2b8, desc:'Bouwt voertuigen. Uit te breiden tot Zwaar Dok voor de grote machines.'},
   tower: {name:'Wachttoren', w:1,h:1, cost:{ore:5,crystal:2}, light:4.5, lc:0x7ff7ea, desc:'Zapt rotskruipers binnen 4,5 vakken.'},
@@ -298,19 +298,19 @@ const VT = {
   hunter:  {name:'Kruiperjager', cost:{ore:12,crystal:3}, speed:3.0, hunt:1, heavy:1, size:1.2, desc:'Rupsvoertuig met kristalkanon dat rotskruipers achtervolgt en wegzapt.'},
 };
 const HEAVY_DOCK_COST={ore:12,crystal:2};
-const TELEPORT_COST = 4, TURBO_COST = {ore:5, crystal:2}, MAX_MINERS = 14, MAX_VEHICLES = 10;
+const TELEPORT_COST = 3, TURBO_COST = {ore:5, crystal:2}, MAX_MINERS = 30, AIR_BASE = 4, AIR_UNIT = 8, MAX_VEHICLES = 10;
 
 const MISSIONS = [
-  {name:'Eerste Schacht', brief:'Een rustige proefmijn vlak onder Grauwdal. Leer boren, sjouwen en bouwen.', w:34,h:26, seed:1201, target:10, miners:3, ore:6, hard:0.12, solid:0.10, caves:6, cv:7, ov:7, lava:0, water:1, cr:null, o2:0.022, lost:0, tutorial:true},
-  {name:'Groene Gloed', brief:'Rijke aders, maar de wanden leven. Rotskruipers komen op je kristallen af.', w:40,h:30, seed:3307, target:18, miners:4, ore:6, hard:0.32, solid:0.12, caves:8, cv:9, ov:8, lava:0, water:2, cr:{start:150, every:80}, o2:0.032, lost:1},
-  {name:'Lavakloof', brief:'Diep en heet. Lavastromen snijden door de grotten, en ergens zit een verdwaalde delver.', w:46,h:34, seed:5519, target:26, miners:4, ore:8, hard:0.45, solid:0.13, caves:10, cv:12, ov:10, lava:3, water:1, cr:{start:120, every:65}, o2:0.038, lost:1},
-  {name:'Diepe Duisternis', brief:'De onderste laag. Harde rots, weinig licht en een hongerige kolonie kruipers.', w:54,h:42, seed:7741, target:36, miners:4, ore:8, hard:0.6, solid:0.15, caves:14, cv:16, ov:12, lava:3, water:2, cr:{start:100, every:48}, o2:0.042, lost:2},
-  {name:'Verloren Ploeg', brief:'Een verkenningsploeg is ingesloten geraakt. Vind alle vier de delvers binnen 10 minuten.', w:48,h:36, seed:9103, target:0, rescue:true, lost:4, miners:3, ore:8, hard:0.3, solid:0.12, caves:12, cv:8, ov:10, lava:0, water:2, cr:{start:200, every:90}, o2:0.03, limit:600},
-  {name:'Kruipend Vuur', brief:'Onder deze grotten borrelt het. De lava kruipt langzaam verder, dus werk snel en bouw niet te dicht bij de gloed.', w:46,h:34, seed:6620, target:20, miners:4, ore:8, hard:0.35, solid:0.12, caves:10, cv:12, ov:9, lava:6, water:0, cr:{start:180, every:80}, o2:0.035, lost:1, erode:7},
-  {name:'Ertskoorts', brief:'Grauwdal moet nieuwe leidingen gieten. Breng 100 erts en 15 kristallen boven binnen 12 minuten.', w:44,h:34, seed:4471, target:15, oreGoal:100, miners:4, ore:6, hard:0.35, solid:0.10, caves:9, cv:8, ov:20, lava:1, water:1, cr:{start:160, every:75}, o2:0.035, lost:0, limit:720},
-  {name:'Steunpunt Diep', brief:'Zet een vaste buitenpost neer: een Zwaar Dok, twee Luchtzuiveraars en twee Wachttorens. En verzamel 15 kristallen.', w:46,h:36, seed:8218, target:15, build:{heavy:1, air:2, tower:2}, miners:4, ore:10, hard:0.45, solid:0.12, caves:10, cv:12, ov:14, lava:2, water:1, cr:{start:140, every:60}, o2:0.04, lost:1},
-  {name:'Het Nest', brief:'Hier wonen de rotskruipers. Ze komen vaak en zijn taai. Verzamel 30 kristallen en houd ze weg bij je voorraad.', w:50,h:38, seed:3995, target:30, miners:5, ore:10, hard:0.45, solid:0.13, caves:12, cv:16, ov:12, lava:2, water:1, cr:{start:60, every:30, hp:5, max:6}, o2:0.04, lost:1},
-  {name:'Kristalhart', brief:'Het hart van de berg: harde rots, kruipende lava en meer kristal dan ooit. 50 kristallen binnen 20 minuten.', w:60,h:46, seed:1717, target:50, miners:5, ore:12, hard:0.65, solid:0.15, caves:18, cv:22, ov:16, lava:4, water:2, cr:{start:120, every:45, hp:4, max:6}, o2:0.045, lost:2, erode:12, limit:1200},
+  {name:'Eerste Schacht', brief:'Een rustige proefmijn vlak onder Grauwdal. Leer boren, sjouwen en bouwen.', w:34,h:26, seed:1201, target:10, miners:6, ore:6, hard:0.12, solid:0.10, caves:6, cv:7, ov:7, lava:0, water:1, cr:null, o2:0.022, lost:0, tutorial:true},
+  {name:'Groene Gloed', brief:'Rijke aders, maar de wanden leven. Rotskruipers komen op je kristallen af.', w:40,h:30, seed:3307, target:18, miners:7, ore:6, hard:0.32, solid:0.12, caves:8, cv:9, ov:8, lava:0, water:2, cr:{start:150, every:80}, o2:0.032, lost:1},
+  {name:'Lavakloof', brief:'Diep en heet. Lavastromen snijden door de grotten, en ergens zit een verdwaalde delver.', w:46,h:34, seed:5519, target:26, miners:7, ore:8, hard:0.45, solid:0.13, caves:10, cv:12, ov:10, lava:3, water:1, cr:{start:120, every:65}, o2:0.038, lost:1},
+  {name:'Diepe Duisternis', brief:'De onderste laag. Harde rots, weinig licht en een hongerige kolonie kruipers.', w:54,h:42, seed:7741, target:36, miners:7, ore:8, hard:0.6, solid:0.15, caves:14, cv:16, ov:12, lava:3, water:2, cr:{start:100, every:48}, o2:0.042, lost:2},
+  {name:'Verloren Ploeg', brief:'Een verkenningsploeg is ingesloten geraakt. Vind alle vier de delvers binnen 10 minuten.', w:48,h:36, seed:9103, target:0, rescue:true, lost:4, miners:6, ore:8, hard:0.3, solid:0.12, caves:12, cv:8, ov:10, lava:0, water:2, cr:{start:200, every:90}, o2:0.03, limit:600},
+  {name:'Kruipend Vuur', brief:'Onder deze grotten borrelt het. De lava kruipt langzaam verder, dus werk snel en bouw niet te dicht bij de gloed.', w:46,h:34, seed:6620, target:20, miners:7, ore:8, hard:0.35, solid:0.12, caves:10, cv:12, ov:9, lava:6, water:0, cr:{start:180, every:80}, o2:0.035, lost:1, erode:7},
+  {name:'Ertskoorts', brief:'Grauwdal moet nieuwe leidingen gieten. Breng 100 erts en 15 kristallen boven binnen 12 minuten.', w:44,h:34, seed:4471, target:15, oreGoal:100, miners:7, ore:6, hard:0.35, solid:0.10, caves:9, cv:8, ov:20, lava:1, water:1, cr:{start:160, every:75}, o2:0.035, lost:0, limit:720},
+  {name:'Steunpunt Diep', brief:'Zet een vaste buitenpost neer: een Zwaar Dok, twee Luchtzuiveraars en twee Wachttorens. En verzamel 15 kristallen.', w:46,h:36, seed:8218, target:15, build:{heavy:1, air:2, tower:2}, miners:7, ore:10, hard:0.45, solid:0.12, caves:10, cv:12, ov:14, lava:2, water:1, cr:{start:140, every:60}, o2:0.04, lost:1},
+  {name:'Het Nest', brief:'Hier wonen de rotskruipers. Ze komen vaak en zijn taai. Verzamel 30 kristallen en houd ze weg bij je voorraad.', w:50,h:38, seed:3995, target:30, miners:8, ore:10, hard:0.45, solid:0.13, caves:12, cv:16, ov:12, lava:2, water:1, cr:{start:60, every:30, hp:5, max:6}, o2:0.04, lost:1},
+  {name:'Kristalhart', brief:'Het hart van de berg: harde rots, kruipende lava en meer kristal dan ooit. 50 kristallen binnen 20 minuten.', w:60,h:46, seed:1717, target:50, miners:8, ore:12, hard:0.65, solid:0.15, caves:18, cv:22, ov:16, lava:4, water:2, cr:{start:120, every:45, hp:4, max:6}, o2:0.045, lost:2, erode:12, limit:1200},
 ];
 function goalList(m,live){
   const out=[], c=live?G.res.crystal:0;
@@ -347,12 +347,12 @@ function bestKey(mi){ return campDiff===2?String(mi):mi+'@'+CAMP_DIFF[campDiff].
 /* ---------- free play: procedurally configured missions ---------- */
 const FP_SIZES={K:{name:'Klein',w:36,h:28},M:{name:'Middel',w:46,h:34},G:{name:'Groot',w:54,h:42},E:{name:'Enorm',w:64,h:48}};
 const FP_DIFF=[
-  {name:'Makkelijk', hard:0.15, o2:0.022, miners:4, ore:10, cr:{start:240,every:100,hp:3,max:2}, mult:0.8, time:1.6, erode:14},
-  {name:'Normaal',   hard:0.35, o2:0.032, miners:4, ore:8,  cr:{start:160,every:70, hp:3,max:3}, mult:1.0, time:1.25, erode:10},
-  {name:'Zwaar',     hard:0.5,  o2:0.04,  miners:4, ore:6,  cr:{start:110,every:50, hp:4,max:4}, mult:1.2, time:1.05, erode:8},
-  {name:'Extreem',   hard:0.65, o2:0.048, miners:3, ore:6,  cr:{start:80, every:35, hp:5,max:6}, mult:1.4, time:0.9, erode:6},
-  {name:'Ontspannen', rank:-1, hard:0.1, o2:0, miners:4, ore:14, cr:null, mult:0.7, time:2.2, erode:18, cave:0},
-  {name:'Nachtmerrie', rank:4, hard:0.75, o2:0.058, miners:3, ore:4, cr:{start:60, every:25, hp:6,max:8}, mult:1.6, time:0.8, erode:5, cave:2},
+  {name:'Makkelijk', hard:0.15, o2:0.022, miners:7, ore:10, cr:{start:240,every:100,hp:3,max:2}, mult:0.8, time:1.6, erode:14},
+  {name:'Normaal',   hard:0.35, o2:0.032, miners:7, ore:8,  cr:{start:160,every:70, hp:3,max:3}, mult:1.0, time:1.25, erode:10},
+  {name:'Zwaar',     hard:0.5,  o2:0.04,  miners:7, ore:6,  cr:{start:110,every:50, hp:4,max:4}, mult:1.2, time:1.05, erode:8},
+  {name:'Extreem',   hard:0.65, o2:0.048, miners:6, ore:6,  cr:{start:80, every:35, hp:5,max:6}, mult:1.4, time:0.9, erode:6},
+  {name:'Ontspannen', rank:-1, hard:0.1, o2:0, miners:7, ore:14, cr:null, mult:0.7, time:2.2, erode:18, cave:0},
+  {name:'Nachtmerrie', rank:4, hard:0.75, o2:0.058, miners:6, ore:4, cr:{start:60, every:25, hp:6,max:8}, mult:1.6, time:0.8, erode:5, cave:2},
 ];
 function fpCode(o){ return o.seed.toString(36).toUpperCase()+'-'+o.size+o.diff+o.goal+(o.cr?1:0)+(o.lava?1:0)+(o.timed?1:0); }
 function fpParse(code){ const m=/^([0-9A-Z]{1,9})-([KMGE])([0-5])([RCOSB])([01])([01])([01])$/.exec(String(code).trim().toUpperCase()); if(!m) return null;
@@ -375,7 +375,7 @@ function makeFreeMission(o){
   return m;
 }
 function dailyOpts(){ const d=new Date(), seed=d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate(); return {seed, size:'M', diff:1, goal:'R', cr:true, lava:seed%3===0, timed:true}; }
-const NAMES = ['Bram','Fenna','Joost','Sanne','Teun','Lotte','Gijs','Mila','Daan','Noor','Pim','Roos','Kees','Ilse','Wout','Jet','Sem','Floor','Ties','Anouk'];
+const NAMES = ['Bram','Fenna','Joost','Sanne','Teun','Lotte','Gijs','Mila','Daan','Noor','Pim','Roos','Kees','Ilse','Wout','Jet','Sem','Floor','Ties','Anouk','Koen','Lieke','Ruben','Esmee','Hugo','Tess','Milan','Puck','Bas','Elin','Stijn','Maud','Jelle','Vera','Luuk','Isa','Thijs','Nina','Sjors','Femke'];
 
 /* ---------- utils ---------- */
 const $ = s => document.querySelector(s);
@@ -568,7 +568,7 @@ function newGame(mi,custom,demo){ $('#toasts').innerHTML='';
 }
 
 function addMiner(x,y){
-  const name=G.names[(G.nid)%G.names.length];
+  const name=G.names[G.miners.length%G.names.length];
   const mn={kind:'miner',id:G.nid++,name,x,y,path:[],state:'idle',job:null,carry:null,workT:0,workMax:1,think:Math.random()*0.3,tt:0,anim:Math.random()*10,dir:Math.PI/2,face:1,suit:[0x2a5bb0,0x2f6fb8,0x3b55a8][G.nid%3],vid:0};
   G.miners.push(mn); return mn;
 }
@@ -699,6 +699,20 @@ function autoJob(dist,vehicle){ const autoCfg=G.demo?DEMO_AUTO:window.autoCfgLiv
 }
 function takeAuto(job){ if(job.auto){ G.marks.set(job.idx,job.type); G.marksDirty=true; } }
 
+const BUILDERS=3;
+function buildSlot(b,mn){ for(let k=0;k<BUILDERS;k++){ const key='b'+b.id+':'+k; if(!claimed(key,mn)) return key; } return null; }
+function buildersOf(b){ return G.miners.filter(m=>m.job&&m.job.type==='build'&&m.job.bid===b.id); }
+// Open sites pull people away from routine work instead of waiting for someone to run out of it.
+function dispatchBuilders(){
+  for(const b of G.buildings){ if(b.built) continue; const team=buildersOf(b); if(team.length>=2) continue;
+    const site=idx(b.x,b.y), {dist,par}=bfs(site); let best=null,bs=1e9;
+    for(const m of G.miners){ if(!['idle','walk','work','wait'].includes(m.state)||(m.job&&(m.job.type==='build'||m.job.type==='move'))||(m.state==='wait'&&m.ordered)) continue; const i=tileOfE(m); if(dist[i]<0) continue; const sc=dist[i]+(m.carry?4:0)+(m.job&&m.job.type==='board'?2:0); if(sc<bs){ bs=sc; best=m; } }
+    if(!best&&!team.length){ let bv=null; for(const v of G.vehicles){ if(!v.driver||v.state==='stun') continue; const i=tileOfE(v); if(dist[i]<0) continue; const sc=dist[i]+v.cargo.length*3+(v.state==='work'?4:0); if(sc<bs){ bs=sc; bv=v; } }
+      if(bv){ best=G.miners.find(m=>m.id===bv.driver); exitVehicle(bv); bv.locked=false; best.x=bv.x; best.y=bv.y; } }
+    if(!best) continue; const key=buildSlot(b,best); if(!key) continue;
+    if(best.carry){ const c=best.carry; c.carriedBy=0; c.x=best.x; c.y=best.y; best.carry=null; }
+    dropJob(best); claim(key,best); const path=[]; let c=tileOfE(best); while(c!==site&&c>=0){ c=par[c]; path.push(c); } best.job={type:'build',key,bid:b.id,stand:site}; best.path=path; best.state='walk'; }
+}
 function think(mn){
   const start=tileOfE(mn), {dist,par}=bfs(start);
   let best=null,bs=1e9;
@@ -708,8 +722,8 @@ function think(mn){
     if(kind==='drill'){ if(!canDrillLevel(i)) continue; const s=drillStand(i,dist); if(s<0) continue; const sc=dist[s]+3; if(sc<bs){bs=sc;best={type:'drill',key,idx:i,stand:s};} }
     else { if(dist[i]<0) continue; const sc=dist[i]+6; if(sc<bs){bs=sc;best={type:'clear',key,idx:i,stand:i};} }
   }
-  for(const b of G.buildings){ if(b.built) continue; const key='b'+b.id; if(claimed(key,mn)) continue; const i=idx(b.x,b.y);
-    if(dist[i]>=0){ const sc=dist[i]-3; if(sc<bs){bs=sc;best={type:'build',key,bid:b.id,stand:i};} } }
+  for(const b of G.buildings){ if(b.built) continue; const key=buildSlot(b,mn); if(!key) continue; const i=idx(b.x,b.y);
+    if(dist[i]>=0){ const sc=dist[i]-12; if(sc<bs){bs=sc;best={type:'build',key,bid:b.id,stand:i};} } }
   for(const v of G.vehicles){ if(v.driver||v.locked||v.state==='stun') continue; const key='v'+v.id; if(claimed(key,mn)) continue; const i=tileOfE(v);
     if(dist[i]>=0){ const sc=dist[i]-5; if(sc<bs){bs=sc;best={type:'board',key,vid:v.id,stand:i};} } }
   if(hasStore) for(const it of G.items){ if(it.carriedBy) continue; const key='i'+it.id; if(claimed(key,mn)) continue; const i=tileOfE(it);
@@ -730,7 +744,7 @@ function goDeliver(mn){
 function arrive(mn){
   const j=mn.job; if(!j){mn.state='idle';return;}
   switch(j.type){
-    case 'move': mn.job=null; mn.state='wait'; mn.tt=5; break;
+    case 'move': mn.job=null; mn.state='wait'; mn.tt=5; mn.ordered=true; break;
     case 'drill': mn.state='work'; mn.workT=0; mn.workMax=INFO[G.t[j.idx]].time/(G.turbo?1.6:1); faceTo(mn,j.idx); break;
     case 'clear': mn.state='work'; mn.workT=0; mn.workMax=2.4/(G.turbo?1.3:1); break;
     case 'build': mn.state='work'; mn.workT=0; mn.workMax=1; break;
@@ -761,7 +775,7 @@ function updMiner(mn,dt){
   mn.anim+=dt; mn.moving=false;
   if(mn.state==='lost') return;
   if(mn.state==='driving'){ const v=G.vehicles.find(o=>o.id===mn.vid); if(!v||v.driver!==mn.id){ mn.state='idle'; mn.vid=0; } else { mn.x=v.x; mn.y=v.y; } return; }
-  if(mn.state==='teleport'||mn.state==='stun'||mn.state==='wait'){ mn.tt-=dt; if(mn.tt<=0) mn.state='idle'; return; }
+  if(mn.state==='teleport'||mn.state==='stun'||mn.state==='wait'){ mn.tt-=dt; if(mn.tt<=0){ mn.state='idle'; mn.ordered=false; } return; }
   if(mn.job&&!jobValid(mn)) dropJob(mn);
   if(mn.state==='idle'){
     if(mn.carry){ goDeliver(mn); return; }
@@ -771,7 +785,7 @@ function updMiner(mn,dt){
   if(mn.state==='work'){
     const j=mn.job; mn.workT+=dt;
     if(j.type==='build'){ const b=buildingById(j.bid); b.progress+=dt/5; if(Math.random()<dt*8) spark(b.x+b.w/2,b.y+b.h/2,0.5,'#ffd55e');
-      if(b.progress>=1){ b.progress=1; b.built=true; releaseKey(j.key); mn.job=null; mn.state='idle'; Snd.play('build'); toast(BT[b.type].name+' is klaar','good'); }
+      if(b.progress>=1){ b.progress=1; b.built=true; releaseKey(j.key); mn.job=null; mn.state='idle'; Snd.play('build'); if(!b.told){ b.told=1; toast(BT[b.type].name+' is klaar','good'); } }
       return; }
     if(j.type==='drill'){ Snd.play('drill'); if(Math.random()<dt*14){ const tx=j.idx%G.W+0.5,ty=((j.idx/G.W)|0)+0.5; spark(mn.x*0.4+tx*0.6,mn.y*0.4+ty*0.6,0.35,Math.random()<0.5?'#ffd55e':'#9a8572'); } }
     if(j.type==='clear'&&Math.random()<dt*6) spark(mn.x,mn.y,0.1,'#8a7462');
@@ -1008,6 +1022,7 @@ function floatText(x,y,text,color){ G.texts.push({x,y,h:0.9,text,color,life:1.4}
 function update(dt){
   G.time+=dt;
   for(const mn of G.miners) updMiner(mn,dt);
+  if(!(G.time<G.nextDispatch)){ G.nextDispatch=G.time+0.4; dispatchBuilders(); }
   for(const v of G.vehicles) updVehicle(v,dt);
   for(const c of G.creatures.slice()) updCreature(c,dt);
   for(const b of G.buildings){ b.anim+=dt; if(!b.built||b.type!=='tower') continue; b.cd-=dt; if(b.cd>0) continue;
@@ -1016,7 +1031,7 @@ function update(dt){
     if(tgt){ b.cd=1.1; G.beams.push({x1:bc.x,y1:bc.y,x2:tgt.x,y2:tgt.y,life:0.22}); Snd.play('zap'); hitCreature(tgt); } }
   if(G.m.cr&&G.time>=G.nextCreature){ G.nextCreature=G.time+G.m.cr.every*(0.7+Math.random()*0.6);
     if(G.creatures.length<(G.m.cr.max||2+Math.min(Math.max(G.mi,0),3))) spawnCreature(); }
-  const n=activeMiners().length, cap=countBuilt('air')*5, deficit=Math.max(0,n-cap);
+  const n=activeMiners().length, cap=AIR_BASE+countBuilt('air')*AIR_UNIT, deficit=Math.max(0,n-cap);
   if(deficit>0) G.o2=Math.max(0,G.o2-deficit*G.m.o2*dt); else G.o2=Math.min(100,G.o2+0.35*dt);
   if(G.o2<30&&!G.warned.o230){ G.warned.o230=1; toast('Zuurstof onder 30%. Bouw een Luchtzuiveraar!','warn'); Snd.play('alarm'); }
   if(G.o2<12&&!G.warned.o212){ G.warned.o212=1; toast('Zuurstof bijna op!','warn'); Snd.play('alarm'); }
@@ -1173,6 +1188,7 @@ function makeAssets(){
   M.steel=ph(0x565c63,{shininess:60,specular:0x3c3c3c}); M.teeth=ph(0xa9adb0,{shininess:70,specular:0x555555}); M.tread=ph(0x3b3835,{shininess:12}); M.slate=ph(0x3f5a78,{shininess:35}); M.suit=ph(0x2a5bb0);
   M.canopy=ph(0x2c5566,{shininess:150,specular:0xbfe4f0,transparent:true,opacity:0.38,depthWrite:false,side:THREE.DoubleSide});
   { const t=canvasTex((c,s)=>{ const g=c.createLinearGradient(0,0,0,s); g.addColorStop(0,'rgba(255,255,255,.5)'); g.addColorStop(0.35,'rgba(255,255,255,.13)'); g.addColorStop(1,'rgba(255,255,255,0)'); c.fillStyle=g; c.fillRect(0,0,s,s); }); M.lightBeam=new THREE.MeshBasicMaterial({color:0x8a6632,map:t,transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}); }
+  M.crew=new THREE.MeshPhongMaterial({vertexColors:true,shininess:22,specular:0x222222});
   M.shop=ph(0x5a4a3c); M.pack=ph(0x8a4a22,{shininess:10}); M.scout=ph(0x3aa37a); M.coolBlue=ph(0x3f7fc0); M.tank=ph(0xdfe6ee,{shininess:60}); M.dome=ph(0x66707a,{shininess:20,specular:0x222222}); M.garage=ph(0x6b7178,{shininess:50});
   M.lampGlow.color.setRGB(2.2,1.5,0.6); M.bulb.color.setRGB(2.6,1.9,1.0); M.cyanGlow.color.setRGB(0.12,1.8,1.6); M.redGlow.color.multiplyScalar(2.4); M.eye.color.multiplyScalar(2.2); M.airGlow.color.setRGB(0.3,0.85,2.0);
   M.scaffold=new THREE.LineBasicMaterial({color:0xf2c230});
@@ -1366,6 +1382,7 @@ function makeMiner(mn){
   u.tool=new THREE.Group(); u.tool.position.set(0.1,0.3,0.08); u.bit=mk(Gm.cone,M.metal,0,0,0.12,0.04,0.22,0.04,u.tool); u.bit.rotation.x=Math.PI/2;
   mk(Gm.cyl,M.yellow,0,0,0,0.05,0.12,0.05,u.tool).rotation.x=Math.PI/2; u.tool.visible=false; u.upper.add(u.tool);
   u.carry=new THREE.Group(); u.carry.position.y=0.86; u.upper.add(u.carry); u.carryType=null;
+  const sk=':'+mn.suit; bakeColored(u.upper,'mu'+sk); bakeColored(u.armL,'ma'+sk); bakeColored(u.armR,'ma'+sk); bakeColored(u.legL,'ml'); bakeColored(u.legR,'ml'); bake(u.tool,'mt',{b:u.bit});
   g.userData=u; return g;
 }
 /* Vehicles: side profiles extruded to width, so hulls get real slopes instead of boxes. */
@@ -1477,6 +1494,10 @@ function bake(group,key,anim){
       g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(Q,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2)); bakeCache.set(k,g); }
     group.add(new THREE.Mesh(g,mat)); }
 }
+function bakeColored(group,key,skip=[]){ const parts=group.children.filter(o=>o.isMesh&&!skip.includes(o)); for(const m of parts) group.remove(m); let g=bakeCache.get(key);
+  if(!g){ const P=[],Q=[],C=[]; for(const m of parts){ m.updateMatrix(); const e=(m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone()).applyMatrix4(m.matrix); for(const v of e.attributes.position.array) P.push(v); for(const v of e.attributes.normal.array) Q.push(v); for(let k=0;k<e.attributes.position.count;k++) C.push(m.material.color.r,m.material.color.g,m.material.color.b); }
+    g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(Q,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(C,3)); bakeCache.set(key,g); }
+  const o=new THREE.Mesh(g,R.M.crew); group.add(o); return o; }
 function makeBuilding(b){
   const M=R.M,Gm=R.G,g=new THREE.Group(),u={}; const body=new THREE.Group(); g.add(body); u.body=body;
   const box=(m,x,y,z,w,h,d,ry,rx,rz)=>{ const o=mk(Gm.box,m,x,y,z,w,h,d,body); o.rotation.set(rx||0,ry||0,rz||0); return o; };
@@ -1565,7 +1586,8 @@ function syncEntities(){
   for(const it of G.items){ if(it.carriedBy||!G.rev[tileOfE(it)]) continue; const g=entMesh('i'+it.id,makeItem,it);
     g.position.set(it.x,Math.sin(tm*3+it.bob)*0.03,it.y); g.userData.m.rotation.y=tm*1.5+it.bob; }
   for(const mn of G.miners){ if(mn.state==='lost'||mn.state==='driving') continue; const g=entMesh('m'+mn.id,makeMiner,mn), u=g.userData;
-    g.position.set(mn.x,0,mn.y); g.rotation.y=Math.PI/2-mn.dir;
+    { const w=mn.state==='teleport'?0:mn.job&&mn.job.type==='build'?0.3:0.17, a=mn.id*2.4; u.ox=(u.ox||0)+(Math.cos(a)*w-(u.ox||0))*0.12; u.oz=(u.oz||0)+(Math.sin(a)*w-(u.oz||0))*0.12; }
+    g.position.set(mn.x+u.ox,0,mn.y+u.oz); g.rotation.y=Math.PI/2-mn.dir;
     const sw=mn.moving?Math.sin(mn.anim*13)*0.7:0; u.legL.rotation.x=sw; u.legR.rotation.x=-sw; u.upper.position.y=mn.moving?Math.abs(Math.sin(mn.anim*13))*0.025:0;
     const working=mn.state==='work'&&mn.job&&(mn.job.type==='drill'||mn.job.type==='clear'||mn.job.type==='build');
     if(working){ const j=Math.sin(tm*30)*0.05; u.armL.rotation.x=-1.25+j; u.armR.rotation.x=-1.25-j; }
@@ -1794,6 +1816,7 @@ function placeBuilding(type,x,y){
   const d=BT[type];
   if(!canAfford(d.cost)){ toast('Niet genoeg materiaal voor '+d.name+'.','warn'); return; }
   if(!canPlace(type,x,y)){ toast('Bouw op vrije, opgeruimde grotvloer.','warn'); return; }
+  const camp=G.buildings.find(b=>b.type==='base'); if(camp&&bfs(idx(camp.x,camp.y)).dist[idx(x,y)]<0){ toast('Daar kan nog niemand komen. Boor er eerst een weg naartoe.','warn'); return; }
   pay(d.cost); addBuilding(type,x,y,false); Snd.play('click'); toast('Bouwplaats voor '+d.name+' uitgezet');
   if(!canAfford(d.cost)) setTool('select');
 }
@@ -1880,16 +1903,16 @@ function updatePanel(force){
     else if(sel.kind==='creature'){ if(!G.creatures.includes(o)) sel=null; else { sig='c'+o.id+o.hp+o.state;
       html=`<h3>Rotskruiper</h3><p>${o.state==='flee'?'Vlucht terug de wand in':'Op zoek naar kristallen'} · ${o.hp} leven</p><p>Een Wachttoren in de buurt jaagt hem weg.</p>`; } }
     else if(sel.kind==='building'){ if(!G.buildings.includes(o)) sel=null; else { const d=BT[o.type]; let extra='';
-      if(!o.built) extra=`<p>In aanbouw: ${Math.round(o.progress*100)}%</p><div class="row"><button class="btn" data-act="cancelb">Annuleren</button></div>`;
+      if(!o.built) extra=`<p>In aanbouw: ${Math.round(o.progress*100)}%. ${(t=>t.length?t.map(m=>m.name).join(', ')+(t.some(m=>m.state==='work')?' bouwt.':' is onderweg.'):'Er wordt een bouwer opgeroepen.')(buildersOf(o))}</p><div class="row"><button class="btn" data-act="cancelb">Annuleren</button></div>`;
       else if(o.type==='base'){ const n=activeMiners().length, ok=G.res.ore>=TELEPORT_COST&&n<MAX_MINERS;
-        extra=`<p>${n} van max. ${MAX_MINERS} delvers.</p><div class="row"><button class="btn primary" data-act="tele" ${ok?'':'disabled'}>Teleporteer delver · ${TELEPORT_COST} erts</button></div>`; }
+        extra=`<p>${n} van max. ${MAX_MINERS} delvers.</p><div class="row"><button class="btn primary" data-act="tele" ${ok?'':'disabled'}>Teleporteer delver · ${TELEPORT_COST} erts</button><button class="btn primary" data-act="tele5" ${G.res.ore>=TELEPORT_COST*5&&n+5<=MAX_MINERS?'':'disabled'}>5 delvers · ${TELEPORT_COST*5} erts</button></div><p>Het kamp heeft lucht voor ${AIR_BASE} delvers, elke Luchtzuiveraar voor ${AIR_UNIT} extra.</p>`; }
       else if(o.type==='shop'){ extra=G.turbo?'<p>Turboboor actief: alle delvers boren sneller en kunnen harde rots aan.</p>':`<div class="row"><button class="btn primary" data-act="turbo" ${canAfford(TURBO_COST)?'':'disabled'}>Turboboor · ${TURBO_COST.ore} erts, ${TURBO_COST.crystal} kristal</button></div>`; }
       else if(o.type==='garage'){ const full=G.vehicles.length>=MAX_VEHICLES;
         extra=`<p>${G.vehicles.length} van max. ${MAX_VEHICLES} voertuigen.</p><div class="veh">`+Object.entries(VT).filter(([k,s])=>!s.heavy||o.heavy).map(([k,s])=>`<button class="btn primary" data-act="veh" data-vt="${k}" ${canAfford(s.cost)&&!full?'':'disabled'}>${s.name}<small>${s.cost.ore} erts, ${s.cost.crystal} kristal</small></button>`).join('')+'</div>'
           +(o.heavy?'':`<p>Zwaar Dok: ontgrendelt de Rotsvreter, de Kristaltruck en de Kruiperjager.</p><div class="row"><button class="btn" data-act="heavy" ${canAfford(HEAVY_DOCK_COST)?'':'disabled'}>Uitbreiden tot Zwaar Dok · ${HEAVY_DOCK_COST.ore} erts, ${HEAVY_DOCK_COST.crystal} kristal</button></div>`); }
-      else if(o.type==='air'){ extra=`<p>Totaal ${countBuilt('air')*5} plekken lucht voor ${activeMiners().length} delvers.</p>`; }
+      else if(o.type==='air'){ extra=`<p>Totaal ${AIR_BASE+countBuilt('air')*AIR_UNIT} plekken lucht voor ${activeMiners().length} delvers.</p>`; }
       if(o.type==='garage'&&o.built&&G.vehicles.length){ const r=G.vehicles.map(vehRefund).reduce((a,c)=>({ore:a.ore+c.ore,crystal:a.crystal+c.crystal}),{ore:0,crystal:0}); extra+=`<div class="row"><button class="btn" data-act="recycleall">${sel.sure==='all'?'Zeker weten? Tik nog eens':'Alle voertuigen terugsturen · '+refundText(r)+' terug'}</button></div>`; }
-      if(o.built&&o.type!=='base') extra+=`<div class="row"><button class="btn" data-act="demolish">${sel.sure==='dem'?'Zeker weten? Tik nog eens':'Slopen · '+refundText(bldRefund(o))+' terug'}</button></div>`;
+      if(!o.built) extra+=''; if(o.built&&o.type!=='base') extra+=`<div class="row"><button class="btn" data-act="demolish">${sel.sure==='dem'?'Zeker weten? Tik nog eens':'Slopen · '+refundText(bldRefund(o))+' terug'}</button></div>`;
       sig='b'+o.id+o.built+(sel.sure||'')+!!o.heavy+Math.round(o.progress*20)+extra.length+G.res.ore+G.res.crystal+G.turbo+G.vehicles.length;
       html=`<h3>${o.heavy?'Zwaar Dok':d.name}</h3><p>${d.desc}</p>${extra}`; } }
     else if(sel.kind==='tile'){ const v=G.t[sel.obj]; sig='t'+sel.obj+v+G.turbo; let h=INFO[v].hint; if(v===HARD&&G.turbo) h='Met de Turboboor kun je hier doorheen.';
@@ -1900,6 +1923,7 @@ function updatePanel(force){
 $('#panel').addEventListener('click',e=>{ const b=e.target.closest('[data-act]'); if(!b||b.disabled) return; const a=b.dataset.act;
   if(a==='desel'){ sel=null; }
   else if(a==='tele'){ teleportMiner(); }
+  else if(a==='tele5'){ for(let k=0;k<5;k++) teleportMiner(true); toast('Vijf delvers komen binnen','good'); }
   else if(a==='turbo'){ if(canAfford(TURBO_COST)){ pay(TURBO_COST); G.turbo=true; G.marksDirty=true; toast('Turboboor geïnstalleerd! Harde rots is nu te doen.','good'); Snd.play('build'); } }
   else if(a==='veh'){ buildVehicle(b.dataset.vt,sel.obj); G.marksDirty=true; }
   else if(a==='heavy'){ if(canAfford(HEAVY_DOCK_COST)){ pay(HEAVY_DOCK_COST); sel.obj.heavy=true; Snd.play('build'); toast('Zwaar Dok klaar: Rotsvreter, Kristaltruck en Kruiperjager beschikbaar.','good'); } }
@@ -1910,9 +1934,9 @@ $('#panel').addEventListener('click',e=>{ const b=e.target.closest('[data-act]')
   else if(a==='unlock'){ sel.obj.locked=false; }
   else if(a==='cancelb'){ const o=sel.obj; G.res.ore+=BT[o.type].cost.ore; G.res.crystal+=BT[o.type].cost.crystal; removeBuilding(o); sel=null; }
   updatePanel(true); });
-function teleportMiner(){
+function teleportMiner(quiet){
   const base=G.buildings.find(b=>b.type==='base'); if(!base||G.res.ore<TELEPORT_COST||activeMiners().length>=MAX_MINERS) return;
-  G.res.ore-=TELEPORT_COST; const c=bCenter(base); const mn=addMiner(c.x+0.5,c.y+0.5); mn.state='teleport'; mn.tt=1.5; Snd.play('tele'); toast(mn.name+' is erbij gekomen','good');
+  G.res.ore-=TELEPORT_COST; const c=bCenter(base); const mn=addMiner(c.x+0.5,c.y+0.5); mn.state='teleport'; mn.tt=1.5; Snd.play('tele'); mn.tt+=quiet?G.miners.filter(m=>m.state==='teleport').length*0.35:0; if(!quiet) toast(mn.name+' is erbij gekomen','good');
 }
 function toast(text,kind){ if(G&&G.demo) return; const box=$('#toasts'); const d=document.createElement('div'); d.className='toast'+(kind?' '+kind:''); d.textContent=text; box.appendChild(d);
   while(box.children.length>3) box.firstChild.remove(); setTimeout(()=>d.remove(),4200); }

@@ -22,6 +22,7 @@ Open `index.html` in een browser, meer is niet nodig. Het werkt met muis en toet
 - **Kies**: selecteer een delver en tik op een doel om die delver direct te sturen.
 - Doel per missie staat bovenin. Haal het voordat de zuurstof (of de tijd) op is.
 
+- **Grote ploegen**: tot 30 delvers, ook per vijf te teleporteren. Bij een bouwplaats worden meteen bouwers opgeroepen (tot drie tegelijk); is iedereen aan het rijden, dan stapt de dichtstbijzijnde bestuurder even uit.
 - **Terugsturen en slopen**: voertuigen en gebouwen geven alle kristallen en de helft van het erts terug. Zijn er echt te weinig kristallen over, dan schudt een aardschok nieuwe los.
 
 ## Grafisch
@@ -35,7 +36,7 @@ Open `index.html` in een browser, meer is niet nodig. Het werkt met muis en toet
 - Taakwachtrij met automatische toewijzing en BFS-padvinding
 - Fog of war: verborgen grotten worden zichtbaar zodra je erin doorbreekt
 - Muren zonder steun storten vanzelf in, en brokkelsteen kan instorten
-- Zuurstofverbruik per delver, Luchtzuiveraar levert lucht voor 5 delvers
+- Zuurstofverbruik per delver, het kamp heeft lucht voor 4 delvers, elke Luchtzuiveraar voor 8 extra
 - Rotskruipers komen uit de wanden en stelen kristallen, Wachttorens zappen ze
 - Verdwaalde delvers terugvinden in latere missies
 - 10 missies met verschillende doelen: kristallen, erts, delvers redden, een buitenpost bouwen, met of zonder tijdslimiet
