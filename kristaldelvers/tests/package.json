@@ -1,0 +1,1 @@
+{ "name": "kristaldelvers-tests", "private": true, "description": "Speeltests in een headless browser", "scripts": { "test": "bash alles.sh" }, "dependencies": { "three": "0.128.0" } }
