@@ -78,6 +78,12 @@ button:focus-visible{outline:2px solid var(--hazard);outline-offset:2px}
 #panel{position:fixed;left:max(10px,var(--sal));bottom:calc(84px + var(--sab));width:min(290px,calc(100vw - 20px));padding:10px 12px;z-index:5;display:flex;flex-direction:column;gap:6px}
 #panel{max-height:min(62vh,calc(100vh - 250px));overflow-y:auto}
 #panel .veh{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#panel .vgroup{border:1px solid var(--line);border-left:4px solid var(--ochre,#d08a1e);border-radius:6px;padding:8px;display:flex;flex-direction:column;gap:6px;background:rgba(0,0,0,.22)}
+#panel .vgroup.heavy{border-left-color:var(--air)}
+#panel .vgroup h4{margin:0;font-size:13px;color:var(--text)}
+#panel .vgroup.heavy .btn.primary{background:var(--air);color:#0c1420}
+#panel .vgroup.locked .veh{opacity:.55}
+#panel .veh .btn{position:relative}#panel .veh em{position:absolute;top:-6px;right:-5px;min-width:22px;padding:2px 5px;border-radius:9px;background:#120e0c;color:var(--text);border:1px solid var(--line);font:700 11px/1.2 var(--f-ui);text-align:center}
 #panel .veh.one{grid-template-columns:minmax(0,1fr)}
 #panel .veh .btn{padding:6px 8px;text-align:left;line-height:1.25}
 #panel .veh small{display:block;font-weight:500;opacity:.8;font-size:11px}
@@ -2011,17 +2017,18 @@ function updatePanel(force){
     else if(sel.kind==='building'){ if(!G.buildings.includes(o)) sel=null; else { const d=BT[o.type]; let extra='';
       if(!o.built) extra=`<p>In aanbouw: ${Math.round(o.progress*100)}%. ${(t=>t.length?t.map(m=>m.name).join(', ')+(t.some(m=>m.state==='work')?' bouwt.':' is onderweg.'):'Er wordt een bouwer opgeroepen.')(buildersOf(o))}</p><div class="row"><button class="btn" data-act="cancelb">Annuleren</button></div>`;
       else if(o.type==='base'){ const n=activeMiners().length, ok=G.res.ore>=TELEPORT_COST&&n<maxMiners();
-        extra=`<p>${n} van max. ${maxMiners()} delvers.</p><div class="row"><button class="btn primary" data-act="tele" ${ok?'':'disabled'}>Teleporteer delver · ${TELEPORT_COST} erts</button><button class="btn primary" data-act="tele5" ${G.res.ore>=TELEPORT_COST*5&&n+5<=maxMiners()?'':'disabled'}>5 delvers · ${TELEPORT_COST*5} erts</button></div><p>Er is lucht voor ${airPlaces()} delvers.${countBuilt('base')<MAX_CAMPS?' Bouw nog een Basiskamp voor 30 plekken extra.':''}</p>`; }
+        extra=`<p>${n} van max. ${maxMiners()} delvers.</p><div class="row"><button class="btn primary" data-act="tele" ${ok?'':'disabled'}>Teleporteer delver · ${TELEPORT_COST} erts</button>${(k=>maxMiners()-n<2?'':`<button class="btn primary" data-act="tele5" ${k>1?'':'disabled'}>${maxMiners()-n<=5&&k===maxMiners()-n&&k>1?'Vul aan met '+k:(k>1?k:Math.min(5,Math.max(2,maxMiners()-n)))+' delvers'} · ${TELEPORT_COST*(k>1?k:Math.min(5,Math.max(2,maxMiners()-n)))} erts</button>`)(crewBatch())}</div><p>${n>=maxMiners()?'Je ploeg is vol. ':''}Er is lucht voor ${airPlaces()} delvers.${countBuilt('base')<MAX_CAMPS?' Bouw nog een Basiskamp voor 30 plekken extra.':''}</p>`; }
       else if(o.type==='shop'){ extra=G.turbo?'<p>Turboboor actief: alle delvers boren sneller en kunnen harde rots aan.</p>':`<div class="row"><button class="btn primary" data-act="turbo" ${canAfford(TURBO_COST)?'':'disabled'}>Turboboor · ${TURBO_COST.ore} erts, ${TURBO_COST.crystal} kristal</button></div>`; }
-      else if(o.type==='garage'){ const full=G.vehicles.length>=MAX_VEHICLES;
-        extra=`<p>${G.vehicles.length} van max. ${MAX_VEHICLES} voertuigen.</p><div class="veh">`+Object.entries(VT).filter(([k,s])=>!s.heavy||o.heavy).map(([k,s])=>`<button class="btn primary" data-act="veh" data-vt="${k}" ${canAfford(s.cost)&&!full?'':'disabled'}>${s.name}<small>${s.cost.ore} erts, ${s.cost.crystal} kristal</small></button>`).join('')+'</div>'
-          +(o.heavy?'':`<p>Zwaar Dok: ontgrendelt de Rotsvreter, de Kristaltruck en de Kruiperjager.</p><div class="row"><button class="btn" data-act="heavy" ${canAfford(HEAVY_DOCK_COST)?'':'disabled'}>Uitbreiden tot Zwaar Dok · ${HEAVY_DOCK_COST.ore} erts, ${HEAVY_DOCK_COST.crystal} kristal</button></div>`); }
+      else if(o.type==='garage'){ const full=G.vehicles.length>=MAX_VEHICLES, have=k=>G.vehicles.filter(v=>v.type===k).length;
+        const group=(title,heavy,open)=>`<div class="vgroup${heavy?' heavy':''}${open?'':' locked'}"><h4>${title}</h4>`+(open?'':`<button class="btn unlock" data-act="heavy" ${canAfford(HEAVY_DOCK_COST)?'':'disabled'}>Ontgrendel met Zwaar Dok · ${HEAVY_DOCK_COST.ore} erts, ${HEAVY_DOCK_COST.crystal} kristal</button>`)+'<div class="veh">'+Object.entries(VT).filter(([k,q])=>!!q.heavy===heavy).map(([k,q])=>`<button class="btn primary" data-act="veh" data-vt="${k}" ${open&&canAfford(q.cost)&&!full?'':'disabled'}>${have(k)?`<em>${have(k)}×</em>`:''}${q.name}<small>${q.cost.ore} erts, ${q.cost.crystal} kristal</small></button>`).join('')+'</div>'
+          +'</div>';
+        extra=`<p>${G.vehicles.length} van max. ${MAX_VEHICLES} voertuigen.${full?' Vol: stuur er eerst een terug.':''}</p>`+group('Kleine machines',false,true)+group('Grote machines',true,!!o.heavy); }
       else if(o.type==='upgrade'){ const f=fleet(), due=G.vehicles.filter(upgradeDue).length; extra=`<p>${!G.vehicles.length?'Je hebt nog geen voertuigen.':due?(G.vehicles.length-due)+' van '+G.vehicles.length+' voertuigen bijgewerkt. De rest komt één voor één langs.':'Alle '+G.vehicles.length+' voertuigen zijn bijgewerkt.'}</p><div class="veh one">`+Object.entries(UPG).map(([k,u])=>{ const l=f[k], c=upgCost(l+1), max=l>=UPG_MAX; return `<button class="btn primary" data-act="upg" data-k="${k}" ${!max&&canAfford(c)?'':'disabled'}>${u.name} · niveau ${l}/${UPG_MAX}<small>${u.text}. ${max?'Hoogste niveau':c.ore+' erts, '+c.crystal+' kristal voor de hele vloot'}</small></button>`; }).join('')+'</div>'; }
       else if(o.type==='air'){ extra=`<p>Totaal ${airPlaces()} plekken lucht voor ${activeMiners().length} delvers.</p>`; }
       if(o.type==='garage'&&o.built&&G.vehicles.length){ const r=G.vehicles.map(vehRefund).reduce((a,c)=>({ore:a.ore+c.ore,crystal:a.crystal+c.crystal}),{ore:0,crystal:0}); extra+=`<div class="row"><button class="btn" data-act="recycleall">${sel.sure==='all'?'Zeker weten? Tik nog eens':'Alle voertuigen terugsturen · '+refundText(r)+' terug'}</button></div>`; }
       if(!o.built) extra+=''; if(o.built&&o!==mainCamp()) extra+=`<div class="row"><button class="btn" data-act="demolish">${sel.sure==='dem'?'Zeker weten? Tik nog eens':'Slopen · '+refundText(bldRefund(o))+' terug'}</button></div>`;
       sig='b'+o.id+o.built+(sel.sure||'')+!!o.heavy+Math.round(o.progress*20)+extra.length+G.res.ore+G.res.crystal+G.turbo+G.vehicles.length;
-      html=`<h3>${o.heavy?'Zwaar Dok':d.name}</h3><p>${d.desc}</p>${extra}`; } }
+      html=`<h3>${o.heavy?'Zwaar Dok':d.name}</h3>${o.type==='garage'&&o.built?'':`<p>${d.desc}</p>`}${extra}`; } }
     else if(sel.kind==='tile'){ const v=G.t[sel.obj]; sig='t'+sel.obj+v+G.turbo; let h=INFO[v].hint; if(v===HARD&&G.turbo) h='Met de Turboboor kun je hier doorheen.';
       html=`<h3>${INFO[v].name}</h3><p>${h}</p>`; }
   }
@@ -2030,7 +2037,7 @@ function updatePanel(force){
 $('#panel').addEventListener('click',e=>{ const b=e.target.closest('[data-act]'); if(!b||b.disabled) return; const a=b.dataset.act;
   if(a==='desel'){ sel=null; }
   else if(a==='tele'){ teleportMiner(false,sel.obj); }
-  else if(a==='tele5'){ for(let k=0;k<5;k++) teleportMiner(true,sel.obj); toast('Vijf delvers komen binnen','good'); }
+  else if(a==='tele5'){ const k=crewBatch(); for(let q=0;q<k;q++) teleportMiner(true,sel.obj); if(k) toast(k+(k>1?' delvers komen':' delver komt')+' binnen','good'); }
   else if(a==='turbo'){ if(canAfford(TURBO_COST)){ pay(TURBO_COST); G.turbo=true; G.marksDirty=true; toast('Turboboor geïnstalleerd! Harde rots is nu te doen.','good'); Snd.play('build'); } }
   else if(a==='veh'){ buildVehicle(b.dataset.vt,sel.obj); G.marksDirty=true; }
   else if(a==='heavy'){ if(canAfford(HEAVY_DOCK_COST)){ pay(HEAVY_DOCK_COST); sel.obj.heavy=true; Snd.play('build'); toast('Zwaar Dok klaar: Rotsvreter, Kristaltruck en Kruiperjager beschikbaar.','good'); } }
@@ -2042,6 +2049,7 @@ $('#panel').addEventListener('click',e=>{ const b=e.target.closest('[data-act]')
   else if(a==='unlock'){ sel.obj.locked=false; }
   else if(a==='cancelb'){ const o=sel.obj; G.res.ore+=BT[o.type].cost.ore; G.res.crystal+=BT[o.type].cost.crystal; removeBuilding(o); sel=null; }
   updatePanel(true); });
+function crewBatch(){ return Math.max(0,Math.min(5,maxMiners()-activeMiners().length,Math.floor(G.res.ore/TELEPORT_COST))); }
 function teleportMiner(quiet,camp){
   const base=camp&&camp.built?camp:mainCamp(); if(!base||G.res.ore<TELEPORT_COST||activeMiners().length>=maxMiners()) return;
   G.res.ore-=TELEPORT_COST; const c=bCenter(base); const mn=addMiner(c.x+0.5,c.y+0.5); mn.state='teleport'; mn.tt=1.5; Snd.play('tele'); mn.tt+=quiet?G.miners.filter(m=>m.state==='teleport').length*0.35:0; if(!quiet) toast(mn.name+' is erbij gekomen','good');
