@@ -26,7 +26,9 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
 body.hq #vignette{display:none}
 #vignette{position:fixed;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse 120% 95% at 50% 45%,transparent 52%,rgba(4,2,1,.38) 80%,rgba(2,1,0,.72) 100%)}
 canvas#ovl{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
-button{font-family:var(--f-ui);color:var(--text);cursor:pointer}
+button{font-family:var(--f-ui);color:var(--text);cursor:pointer;touch-action:manipulation}
+button:active:not(:disabled){filter:brightness(1.35);transform:scale(.96)}
+@media (pointer:coarse){.btn{min-height:44px;padding:9px 13px;font-size:13px}#ctrl{gap:4px}.iconbtn{width:42px;height:44px}#camctl .iconbtn{width:46px;height:46px}.bcard{min-height:64px}}
 button:focus-visible{outline:2px solid var(--hazard);outline-offset:2px}
 .plate{background:linear-gradient(180deg,var(--plate-2),var(--plate));border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 18px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.05)}
 
@@ -38,6 +40,8 @@ button:focus-visible{outline:2px solid var(--hazard);outline-offset:2px}
 .stat svg{width:16px;height:16px;flex:none}
 .stat small{color:var(--muted);font-weight:500}
 #v-crystal{color:var(--crystal)} #v-ore{color:var(--ore)}
+#goalstat.hurry #v-goal{color:#ff9d91} #stats{cursor:pointer}
+.goals{display:flex;flex-direction:column;gap:7px;margin:0;padding:0;list-style:none}.goals li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;font-weight:600}.goals li>i{grid-column:1/-1;height:7px;border-radius:4px;background:#0d0b0a;border:1px solid var(--line);overflow:hidden}.goals li>i>b{display:block;height:100%;background:var(--hazard)}.goals li.ok>i>b{background:var(--ok)}.goals li.ok span{color:var(--ok)}
 #goalstat{white-space:normal;min-width:0;flex-basis:100%} #v-goal{font-size:13px;line-height:1.3}
 .o2bar{width:64px;height:8px;border-radius:4px;background:#0d0b0a;border:1px solid var(--line);overflow:hidden}
 .o2bar i{display:block;height:100%;width:100%;background:var(--air);transition:width .3s}
@@ -74,6 +78,7 @@ button:focus-visible{outline:2px solid var(--hazard);outline-offset:2px}
 #panel{position:fixed;left:max(10px,var(--sal));bottom:calc(84px + var(--sab));width:min(290px,calc(100vw - 20px));padding:10px 12px;z-index:5;display:flex;flex-direction:column;gap:6px}
 #panel{max-height:min(62vh,calc(100vh - 250px));overflow-y:auto}
 #panel .veh{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#panel .veh.one{grid-template-columns:minmax(0,1fr)}
 #panel .veh .btn{padding:6px 8px;text-align:left;line-height:1.25}
 #panel .veh small{display:block;font-weight:500;opacity:.8;font-size:11px}
 #panel h3{margin:0;font-family:var(--f-display);font-weight:400;font-size:14px;letter-spacing:.03em;color:var(--hazard)}
@@ -147,6 +152,7 @@ button:focus-visible{outline:2px solid var(--hazard);outline-offset:2px}
 .fp-code input{flex:1 1 160px;text-transform:uppercase;letter-spacing:.06em}
 #fp-err{font-size:12px;color:#ffd0c9}
 .code{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;color:var(--text);user-select:all;-webkit-user-select:all;letter-spacing:.04em}
+#resume{padding:14px 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;border-color:var(--hazard)}#resume>div{flex:1 1 200px;min-width:0}#resume .btn{font-size:15px;padding:11px 18px}
 #glfail{padding:12px 14px;border:1px solid var(--danger);border-radius:6px;color:#ffd0c9;background:rgba(255,93,77,.08)}
 
 @media (max-width:640px){
@@ -213,6 +219,7 @@ button:focus-visible{outline:2px solid var(--hazard);outline-offset:2px}
       <h1 class="logo">KRISTAL<em>DELVERS</em></h1>
     </div>
     <p class="lede">Het bergdorp Grauwdal draait op energiekristallen, en de voorraad is op. Jij stuurt een ploeg delvers de diepte in. Laat ze muren uitboren, buit naar het kamp sjouwen, een basis bouwen en met boormachines en transportwagens door de rots ploegen, voordat de lucht op is of de rotskruipers alles hebben weggesleept.</p>
+    <div id="resume" class="plate" hidden><div><div class="eyebrow">Bewaarde missie</div><b id="resume-text"></b></div><button class="btn primary big" id="resume-go">Verder spelen</button></div>
     <div id="glfail" hidden>Deze browser kan geen 3D (WebGL) tonen. Probeer een recente versie van Chrome, Safari, Firefox of Edge.</div>
     <div>
       <div class="diffpick" style="margin-bottom:14px">
@@ -247,7 +254,7 @@ button:focus-visible{outline:2px solid var(--hazard);outline-offset:2px}
       <div><h4>Besturing</h4>Muis: klik voor actie, rechts slepen of WASD om te kijken, scrollen om te zoomen, Q/E om te draaien, L voor helderheid. Touch: tikken, slepen, knijpen om te zoomen en met twee vingers draaien. Het zonnetje rechts regelt de helderheid.</div>
       <div><h4>Gevaren</h4>Brokkelsteen kan instorten. Zonder Luchtzuiveraar loopt de zuurstof leeg. Rotskruipers stelen kristallen, en daartegen helpt een Wachttoren.</div>
     </div>
-    <div class="footer-row"><span>Voortgang wordt in deze browser bewaard.</span><button class="btn" id="btn-reset">Voortgang wissen</button></div>
+    <div class="footer-row"><span>Je voortgang en lopende missie worden in deze browser bewaard.</span><button class="btn" id="btn-reset">Voortgang wissen</button></div>
   </div>
 </div>
 
@@ -278,15 +285,16 @@ const isWalkT = t => t===FLOOR || t===RUBBLE;
 const isOpenT = t => t===FLOOR || t===RUBBLE || t===LAVA || t===WATER;
 
 const BT = {
-  base:  {name:'Basiskamp', w:2,h:2, cost:{ore:0,crystal:0}, store:1, light:6, lc:0xbfe8ff, desc:'Afleverpunt en teleporter voor nieuwe delvers.'},
+  base:  {name:'Basiskamp', w:2,h:2, cost:{ore:25,crystal:4}, store:1, light:6, lc:0xbfe8ff, desc:'Afleverpunt en teleporter. Elk kamp geeft plek aan 30 delvers.'},
   depot: {name:'Opslagdepot', w:1,h:1, cost:{ore:4,crystal:0}, store:1, light:4, lc:0xffd9a0, desc:'Extra afleverpunt, scheelt looptijd.'},
   air:   {name:'Luchtzuiveraar', w:1,h:1, cost:{ore:6,crystal:3}, light:4, lc:0xa8c8ff, desc:'Levert lucht voor 8 delvers.'},
   shop:  {name:'Werkplaats', w:1,h:1, cost:{ore:8,crystal:0}, light:4, lc:0xffd9a0, desc:'Ontgrendelt de Turboboor voor harde rots.'},
   garage:{name:'Voertuigdok', w:1,h:1, cost:{ore:8,crystal:1}, light:4.5, lc:0xffe2b8, desc:'Bouwt voertuigen. Uit te breiden tot Zwaar Dok voor de grote machines.'},
+  upgrade:{name:'Upgradetoren', w:2,h:2, cost:{ore:14,crystal:2}, light:5, lc:0x9fe8ff, desc:'Kies een verbetering. Alle voertuigen komen vanzelf één voor één langs.'},
   tower: {name:'Wachttoren', w:1,h:1, cost:{ore:5,crystal:2}, light:4.5, lc:0x7ff7ea, desc:'Zapt rotskruipers binnen 4,5 vakken.'},
   lamp:  {name:'Lichtmast', w:1,h:1, cost:{ore:2,crystal:0}, light:7.5, lc:0xfff0c8, desc:'Verlicht een groot stuk grot.'},
 };
-const BUILD_ORDER = ['depot','air','shop','garage','tower','lamp'];
+const BUILD_ORDER = ['depot','air','shop','garage','upgrade','tower','lamp','base'];
 const VT = {
   drill:   {name:'Boormachine', cost:{ore:10,crystal:2}, speed:1.9, drill:3, desc:'Boort 3× zo snel, ook door harde rots.'},
   dozer:   {name:'Puinschuiver', cost:{ore:8,crystal:1}, speed:2.6, clear:0.7, desc:'Schuift puin in een paar tellen weg. Elk hoopje levert erts op.'},
@@ -298,29 +306,30 @@ const VT = {
   hunter:  {name:'Kruiperjager', cost:{ore:12,crystal:3}, speed:3.0, hunt:1, heavy:1, size:1.2, desc:'Rupsvoertuig met kristalkanon dat rotskruipers achtervolgt en wegzapt.'},
 };
 const HEAVY_DOCK_COST={ore:12,crystal:2};
-const TELEPORT_COST = 3, TURBO_COST = {ore:5, crystal:2}, MAX_MINERS = 30, AIR_BASE = 4, AIR_UNIT = 8, MAX_VEHICLES = 10;
+const TELEPORT_COST = 3, TURBO_COST = {ore:5, crystal:2}, CAMP_SIZE = 30, MAX_CAMPS = 4, AIR_BASE = 4, AIR_CAMP = 15, AIR_UNIT = 8, MAX_VEHICLES = 10;
 
 const MISSIONS = [
   {name:'Eerste Schacht', brief:'Een rustige proefmijn vlak onder Grauwdal. Leer boren, sjouwen en bouwen.', w:34,h:26, seed:1201, target:10, miners:6, ore:6, hard:0.12, solid:0.10, caves:6, cv:7, ov:7, lava:0, water:1, cr:null, o2:0.022, lost:0, tutorial:true},
   {name:'Groene Gloed', brief:'Rijke aders, maar de wanden leven. Rotskruipers komen op je kristallen af.', w:40,h:30, seed:3307, target:18, miners:7, ore:6, hard:0.32, solid:0.12, caves:8, cv:9, ov:8, lava:0, water:2, cr:{start:150, every:80}, o2:0.032, lost:1},
   {name:'Lavakloof', brief:'Diep en heet. Lavastromen snijden door de grotten, en ergens zit een verdwaalde delver.', w:46,h:34, seed:5519, target:26, miners:7, ore:8, hard:0.45, solid:0.13, caves:10, cv:12, ov:10, lava:3, water:1, cr:{start:120, every:65}, o2:0.038, lost:1},
   {name:'Diepe Duisternis', brief:'De onderste laag. Harde rots, weinig licht en een hongerige kolonie kruipers.', w:54,h:42, seed:7741, target:36, miners:7, ore:8, hard:0.6, solid:0.15, caves:14, cv:16, ov:12, lava:3, water:2, cr:{start:100, every:48}, o2:0.042, lost:2},
-  {name:'Verloren Ploeg', brief:'Een verkenningsploeg is ingesloten geraakt. Vind alle vier de delvers binnen 10 minuten.', w:48,h:36, seed:9103, target:0, rescue:true, lost:4, miners:6, ore:8, hard:0.3, solid:0.12, caves:12, cv:8, ov:10, lava:0, water:2, cr:{start:200, every:90}, o2:0.03, limit:600},
+  {name:'Verloren Ploeg', brief:'Een verkenningsploeg is ingesloten geraakt. Vind iedereen terug voordat de tijd om is.', w:48,h:36, seed:9103, target:0, rescue:true, lost:4, miners:6, ore:8, hard:0.3, solid:0.12, caves:12, cv:8, ov:10, lava:0, water:2, cr:{start:200, every:90}, o2:0.03, limit:600},
   {name:'Kruipend Vuur', brief:'Onder deze grotten borrelt het. De lava kruipt langzaam verder, dus werk snel en bouw niet te dicht bij de gloed.', w:46,h:34, seed:6620, target:20, miners:7, ore:8, hard:0.35, solid:0.12, caves:10, cv:12, ov:9, lava:6, water:0, cr:{start:180, every:80}, o2:0.035, lost:1, erode:7},
-  {name:'Ertskoorts', brief:'Grauwdal moet nieuwe leidingen gieten. Breng 100 erts en 15 kristallen boven binnen 12 minuten.', w:44,h:34, seed:4471, target:15, oreGoal:100, miners:7, ore:6, hard:0.35, solid:0.10, caves:9, cv:8, ov:20, lava:1, water:1, cr:{start:160, every:75}, o2:0.035, lost:0, limit:720},
-  {name:'Steunpunt Diep', brief:'Zet een vaste buitenpost neer: een Zwaar Dok, twee Luchtzuiveraars en twee Wachttorens. En verzamel 15 kristallen.', w:46,h:36, seed:8218, target:15, build:{heavy:1, air:2, tower:2}, miners:7, ore:10, hard:0.45, solid:0.12, caves:10, cv:12, ov:14, lava:2, water:1, cr:{start:140, every:60}, o2:0.04, lost:1},
-  {name:'Het Nest', brief:'Hier wonen de rotskruipers. Ze komen vaak en zijn taai. Verzamel 30 kristallen en houd ze weg bij je voorraad.', w:50,h:38, seed:3995, target:30, miners:8, ore:10, hard:0.45, solid:0.13, caves:12, cv:16, ov:12, lava:2, water:1, cr:{start:60, every:30, hp:5, max:6}, o2:0.04, lost:1},
-  {name:'Kristalhart', brief:'Het hart van de berg: harde rots, kruipende lava en meer kristal dan ooit. 50 kristallen binnen 20 minuten.', w:60,h:46, seed:1717, target:50, miners:8, ore:12, hard:0.65, solid:0.15, caves:18, cv:22, ov:16, lava:4, water:2, cr:{start:120, every:45, hp:4, max:6}, o2:0.045, lost:2, erode:12, limit:1200},
+  {name:'Ertskoorts', brief:'Grauwdal moet nieuwe leidingen gieten. Breng op tijd genoeg erts én kristallen naar boven. Je hebt ze allebei nodig.', w:44,h:34, seed:4471, target:15, oreGoal:100, miners:7, ore:6, hard:0.35, solid:0.10, caves:9, cv:8, ov:20, lava:1, water:1, cr:{start:160, every:75}, o2:0.035, lost:0, limit:720},
+  {name:'Steunpunt Diep', brief:'Zet een vaste buitenpost neer: een Zwaar Dok, twee Luchtzuiveraars en twee Wachttorens. En verzamel daarnaast kristallen.', w:46,h:36, seed:8218, target:15, build:{heavy:1, air:2, tower:2}, miners:7, ore:10, hard:0.45, solid:0.12, caves:10, cv:12, ov:14, lava:2, water:1, cr:{start:140, every:60}, o2:0.04, lost:1},
+  {name:'Het Nest', brief:'Hier wonen de rotskruipers. Ze komen vaak en zijn taai. Verzamel kristallen en houd ze weg bij je voorraad.', w:50,h:38, seed:3995, target:30, miners:8, ore:10, hard:0.45, solid:0.13, caves:12, cv:16, ov:12, lava:2, water:1, cr:{start:60, every:30, hp:5, max:6}, o2:0.04, lost:1},
+  {name:'Kristalhart', brief:'Het hart van de berg: harde rots, kruipende lava en meer kristal dan ooit. Haal zoveel mogelijk kristal boven voordat de tijd om is.', w:60,h:46, seed:1717, target:50, miners:8, ore:12, hard:0.65, solid:0.15, caves:18, cv:22, ov:16, lava:4, water:2, cr:{start:120, every:45, hp:4, max:6}, o2:0.045, lost:2, erode:12, limit:1200},
 ];
 function goalList(m,live){
-  const out=[], c=live?G.res.crystal:0;
-  if(m.target) out.push({ok:live&&c>=m.target, txt:(live?c+'/':'')+m.target+' kristal'});
-  if(m.oreGoal) out.push({ok:live&&G.res.ore>=m.oreGoal, txt:(live?G.res.ore+'/':'')+m.oreGoal+' erts'});
-  if(m.rescue) out.push({ok:live&&G.stats.found>=m.lost, txt:(live?G.stats.found+'/':'')+m.lost+' delvers redden'});
-  if(m.build) for(const [k,n] of Object.entries(m.build)){ const have=live?(k==='heavy'?G.buildings.filter(b=>b.type==='garage'&&b.heavy).length:countBuilt(k)):0;
-    out.push({ok:live&&have>=n, txt:(live?have+'/':'')+n+' '+(k==='heavy'?'Zwaar Dok':BT[k].name)}); }
+  const out=[], add=(have,need,label)=>out.push({ok:live&&have>=need, have, need, label, txt:(live?have+'/':'')+need+' '+label});
+  if(m.target) add(live?G.res.crystal:0,m.target,'kristal');
+  if(m.oreGoal) add(live?G.res.ore:0,m.oreGoal,'erts');
+  if(m.rescue) add(live?G.stats.found:0,m.lost,'delvers redden');
+  if(m.build) for(const [k,n] of Object.entries(m.build)) add(live?(k==='heavy'?G.buildings.filter(b=>b.type==='garage'&&b.heavy).length:countBuilt(k)):0,n,k==='heavy'?'Zwaar Dok':BT[k].name);
   return out;
 }
+function missingText(){ return goalList(G.m,true).filter(g=>!g.ok).map(g=>(g.need-g.have)+' '+g.label).join(' en '); }
+function crystalsInMachines(){ return G.vehicles.reduce((a,v)=>a+VT[v.type].cost.crystal,0); }
 /* ---------- campaign difficulty: a modifier applied on top of each mission ---------- */
 const CAMP_DIFF=[
   {key:'zen', name:'Ontspannen', desc:'Geen zuurstofnood, geen rotskruipers, geen tijdslimiet en geen instortingen. Rustig graven en bouwen.', o2:0, cave:0, ore:6},
@@ -556,16 +565,56 @@ function newGame(mi,custom,demo){ $('#toasts').innerHTML='';
   setupMinimap();
   if(R.ok) buildWorld();
   if(demo){ G.demo=true; cam.dist=9.5; return; }
+  G.nextErode=m.erode?m.erode*3:Infinity;
+  enterGame();
+  if(autoCfg.drill!=='off'||autoCfg.clear) toast('Je delvers boren en ruimen zelf. Instellen via het menu ☰.');
+}
+function enterGame(){ const m=G.m, mi=G.mi;
   $('#v-target').textContent=m.target; $('#v-targetwrap').hidden=!m.target;
-  $('#goalstat').hidden=!(m.oreGoal||m.rescue||m.build||m.limit); G.nextErode=m.erode?m.erode*3:Infinity;
+  $('#goalstat').hidden=!(m.oreGoal||m.rescue||m.build||m.limit);
   $('#mission-label').textContent=(m.free?'VRIJ':mi+1)+' · '+m.name.toUpperCase();
   for(const id of ['#hud','#toolbar','#minimap','#mission-label','#camctl']) $(id).hidden=false;
   $('#screen-start').hidden=true; $('#screen-modal').hidden=true; $('#buildmenu').hidden=true;
-  $('#pausebanner').hidden=true; $('#btn-speed').textContent='1×';
+  $('#pausebanner').hidden=true; $('#btn-pause').classList.remove('on'); $('#btn-speed').textContent='1×'; $('#btn-speed').classList.remove('on');
   $('#hint').hidden=!m.tutorial;
   updateHint(true);
-  if(autoCfg.drill!=='off'||autoCfg.clear) toast('Je delvers boren en ruimen zelf. Instellen via het menu ☰.');
 }
+
+/* ---------- autosave: one running mission, kept in this browser ---------- */
+const SAVE_KEY='kristaldelvers.save';
+function packGame(){
+  const inf=v=>v===Infinity?null:v, clean=(o,drop)=>{ const c={}; for(const k in o) if(!drop.includes(k)) c[k]=o[k]; return c; };
+  return {v:1, at:Date.now(), mi:G.mi, m:G.m, W:G.W, H:G.H, t:Array.from(G.t).join(''), rev:Array.from(G.rev).join(''), marks:[...G.marks],
+    s:{res:G.res,o2:G.o2,time:G.time,turbo:G.turbo,speed:G.speed,stats:G.stats,warned:G.warned,nid:G.nid,hintStep:G.hintStep,hintClosed:G.hintClosed,names:G.names,fleet:fleet()}, nc:inf(G.nextCreature), ne:inf(G.nextErode),
+    b:G.buildings.map(b=>clean(b,['anim'])), i:G.items,
+    mn:G.miners.map(o=>Object.assign(clean(o,['job','path','carry']),{c:o.carry?o.carry.id:0})), ve:G.vehicles.map(o=>Object.assign(clean(o,['job','path','cargo']),{c:o.cargo.map(q=>q.id)})), cr:G.creatures.map(o=>clean(o,['path','target'])),
+    cam:{x:cam.x,y:cam.y,dist:cam.dist,yaw:cam.yaw}};
+}
+function saveGame(){ if(!G||G.demo||G.over) return false; try{ localStorage.setItem(SAVE_KEY,JSON.stringify(packGame())); return true; }catch(e){ return false; } }
+function readSave(){ try{ const d=JSON.parse(localStorage.getItem(SAVE_KEY)); return d&&d.v===1&&d.t.length===d.W*d.H?d:null; }catch(e){ return null; } }
+function dropSave(){ try{ localStorage.removeItem(SAVE_KEY); }catch(e){} }
+function loadGame(){
+  const d=readSave(); if(!d||!R.ok) return false; const N=d.W*d.H, prev=G;
+  try{
+    const items=new Map(d.i.map(q=>[q.id,q])), rest=o=>{ o.path=[]; o.job=null; o.think=0; if(o.state==='walk'||o.state==='work'||o.state==='wait') o.state='idle'; };
+    G=Object.assign({mi:d.mi,m:d.m,W:d.W,H:d.H,t:Uint8Array.from(d.t,Number),rev:Uint8Array.from(d.rev,Number),vari:new Float32Array(N),marks:new Map(d.marks),claims:new Map(),buildings:d.b,bmap:new Int32Array(N).fill(-1),
+      miners:d.mn,vehicles:d.ve,items:d.i,creatures:d.cr,parts:[],beams:[],texts:[],pulses:[],over:false,paused:false,lastUi:'',terrainDirty:true,marksDirty:true,nextCreature:d.nc===null?Infinity:d.nc,nextErode:d.ne===null?Infinity:d.ne},d.s);
+    for(let i=0;i<N;i++) G.vari[i]=hash(i,G.m.seed%97);
+    for(const b of G.buildings){ b.anim=0; for(let y=0;y<b.h;y++) for(let x=0;x<b.w;x++) G.bmap[idx(b.x+x,b.y+y)]=b.id; }
+    for(const o of G.miners){ rest(o); o.carry=items.get(o.c)||null; delete o.c; }
+    for(const o of G.vehicles){ rest(o); o.cargo=o.c.map(k=>items.get(k)).filter(Boolean); delete o.c; }
+    const held=new Set(); for(const o of G.miners) if(o.carry) held.add(o.carry); for(const o of G.vehicles) for(const q of o.cargo) held.add(q); for(const q of G.items) if(q.carriedBy&&!held.has(q)) q.carriedBy=0;
+    for(const c of G.creatures){ c.path=[]; c.target=null; c.repath=0; if(c.state==='flee') flee(c); }
+    $('#toasts').innerHTML=''; setTool('select'); sel=null; panelSig=''; setupMinimap(); buildWorld(); enterGame();
+    Object.assign(cam,d.cam,{yawTo:d.cam.yaw}); $('#btn-speed').textContent=G.speed+'×'; $('#btn-speed').classList.toggle('on',G.speed>1); if(G.hintClosed) $('#hint').hidden=true;
+    togglePause(); toast('Verder waar je gebleven was. Tik op pauze om te starten.','good'); return true;
+  }catch(e){ G=prev; dropSave(); return false; }
+}
+function renderResume(){ try{ fillResume(); }catch(e){ dropSave(); $('#resume').hidden=true; } }
+function fillResume(){ const d=readSave(), el=$('#resume'); el.hidden=!d; if(!d) return;
+  const live=G; G={m:d.m,res:d.s.res,stats:d.s.stats,buildings:d.b}; let goals=''; try{ goals=goalList(d.m,true).map(g=>g.txt).join(' · '); }finally{ G=live; }
+  $('#resume-text').textContent=(d.m.free?'Vrij spel':'Missie '+(d.mi+1))+' · '+d.m.name+' · '+goals+' · '+fmtTime(d.s.time); }
+addEventListener('visibilitychange',()=>{ if(document.hidden) saveGame(); }); addEventListener('pagehide',saveGame);
 
 function addMiner(x,y){
   const name=G.names[G.miners.length%G.names.length];
@@ -577,6 +626,9 @@ function addVehicle(type,x,y){
   G.vehicles.push(v); return v;
 }
 function unitById(id){ return G.miners.find(m=>m.id===id)||G.vehicles.find(v=>v.id===id); }
+function mainCamp(){ return G.buildings.find(b=>b.type==='base'); }
+function maxMiners(){ return CAMP_SIZE*Math.max(1,countBuilt('base')); }
+function airPlaces(){ return AIR_BASE+Math.max(0,countBuilt('base')-1)*AIR_CAMP+countBuilt('air')*AIR_UNIT; }
 function activeMiners(){ return G.miners.filter(m=>m.state!=='lost'); }
 function spawnItem(type,x,y){ const it={kind:'item',id:G.nid++,type,x:x+0.5+(Math.random()-0.5)*0.5,y:y+0.5+(Math.random()-0.5)*0.5,carriedBy:0,bob:Math.random()*6}; G.items.push(it); return it; }
 function addBuilding(type,x,y,built){
@@ -664,7 +716,7 @@ function jobValid(u){ const j=u.job; if(!j) return false;
     case 'clear': return G.marks.get(j.idx)==='clear'&&G.t[j.idx]===RUBBLE;
     case 'build': { const b=buildingById(j.bid); return !!b&&!b.built; }
     case 'carry': return G.items.includes(j.item)&&!j.item.carriedBy;
-    case 'deliver': return !!buildingById(j.bid);
+    case 'deliver': case 'service': return !!buildingById(j.bid);
     case 'board': { const v=G.vehicles.find(o=>o.id===j.vid); return !!v&&!v.driver&&!v.locked&&v.state!=='stun'; }
     case 'cool': return G.t[j.idx]===LAVA;
     case 'hunt': return G.creatures.some(c=>c.id===j.cid&&c.state!=='burrow');
@@ -682,7 +734,7 @@ try{ const a=JSON.parse(localStorage.getItem('kristaldelvers.auto')); if(a&&AUTO
 function saveAuto(){ try{ localStorage.setItem('kristaldelvers.auto',JSON.stringify(autoCfg)); }catch(e){} }
 function frontier(i){ const x=i%G.W,y=(i/G.W)|0; for(const d of DIRS4){ const nx=x+d[0],ny=y+d[1]; if(inb(nx,ny)&&!G.rev[idx(nx,ny)]) return true; } return false; }
 const DEMO_AUTO={clear:true,drill:'all'};
-function autoJob(dist,vehicle){ const autoCfg=G.demo?DEMO_AUTO:window.autoCfgLive();
+function autoJob(dist,vehicle){ const autoCfg=G.demo||vehicle?DEMO_AUTO:window.autoCfgLive();
   let best=null,bs=1e9;
   if(autoCfg.drill!=='off') for(let i=0;i<G.t.length;i++){ const v=G.t[i];
     if(!G.rev[i]||!isWall(v)||v===SOLID||G.marks.has(i)) continue;
@@ -797,6 +849,30 @@ function updMiner(mn,dt){
   }
 }
 
+/* ---------- fleet upgrades: chosen once, fitted to every vehicle in turn at an Upgradetoren ---------- */
+const UPG={
+  motor:{name:'Snellere motor', text:'+25% snelheid'},
+  tool: {name:'Beter gereedschap', text:'+35% sneller boren, ruimen, koelen en zappen'},
+  cargo:{name:'Grotere laadbak', text:'+2 lading voor wagens'},
+};
+const UPG_MAX=3, upgCost=l=>({ore:10*l,crystal:l});
+function fleet(){ return G.fleet||(G.fleet={motor:0,tool:0,cargo:0}); }
+function lvl(v,k){ return v.up&&v.up[k]||0; }
+function upgradeDue(v){ const f=fleet(); return lvl(v,'motor')<f.motor||lvl(v,'tool')<f.tool||(!!VT[v.type].cap&&lvl(v,'cargo')<f.cargo); }
+function vSpeed(v){ return VT[v.type].speed*(1+0.25*lvl(v,'motor')); }
+function vTool(v){ return 1+0.35*lvl(v,'tool'); }
+function vCap(v){ return VT[v.type].cap?VT[v.type].cap+2*lvl(v,'cargo'):0; }
+function buyUpgrade(k){ const f=fleet(), c=upgCost(f[k]+1); if(f[k]>=UPG_MAX||!canAfford(c)) return; pay(c); f[k]++; Snd.play('build'); const n=G.vehicles.filter(upgradeDue).length; toast(UPG[k].name+' niveau '+f[k]+(n?': '+n+' voertuig'+(n>1?'en komen':' komt')+' langs voor de update.':' staat klaar voor je volgende voertuigen.'),'good'); }
+// at most two per tower: one being fitted, one on its way, so the mine keeps running
+function dispatchService(){
+  for(const b of G.buildings){ if(b.type!=='upgrade'||!b.built) continue; let busy=G.vehicles.filter(v=>v.job&&v.job.type==='service'&&v.job.bid===b.id).length; if(busy>=2) continue;
+    const site=idx(b.x,b.y), {dist,par}=bfs(site); let best=null,bs=1e9;
+    for(const v of G.vehicles){ if(!v.driver||v.state==='stun'||v.state==='work'||(v.job&&v.job.type==='service')||!upgradeDue(v)) continue; const i=tileOfE(v); if(dist[i]<0) continue; const sc=dist[i]+(v.state==='idle'?0:3); if(sc<bs){ bs=sc; best=v; } }
+    if(!best) continue; dropJob(best); const path=[]; let c=tileOfE(best); while(c!==site&&c>=0){ c=par[c]; path.push(c); }
+    best.job={type:'service',bid:b.id,stand:site}; best.path=path; best.state='walk'; }
+}
+function finishService(v){ const f=fleet(); v.up=Object.assign({},f); burst(v.x,v.y,'#7ff7ea',24,0.6); floatText(v.x,v.y,'Verbeterd!','#5ff3e4'); Snd.play('found'); if(!G.vehicles.some(upgradeDue)) toast('Alle voertuigen zijn bijgewerkt.','good'); }
+
 /* ---------- vehicles ---------- */
 function updVehicle(v,dt){
   v.anim+=dt; v.moving=false;
@@ -808,8 +884,10 @@ function updVehicle(v,dt){
   if(spec.hunt) huntTick(v,dt);
   if(v.state==='wait'){ v.tt-=dt; if(v.tt<=0) v.state='idle'; return; }
   if(v.state==='idle'){ v.think-=dt; if(v.think>0) return; v.think=0.4; if(spec.drill) vThinkDrill(v); else if(spec.clear) vThinkClear(v); else if(spec.scout) vThinkScout(v); else if(spec.cool) vThinkCool(v); else if(spec.hunt) vThinkHunt(v); else vThinkCart(v); return; }
-  if(v.state==='walk'){ if(followPath(v,spec.speed,dt)) vArrive(v); else if(spec.hunt&&v.job&&v.job.type==='hunt'&&v.path.length<2){ v.think=0; v.state='idle'; v.job=null; } return; }
+  if(v.state==='walk'){ if(followPath(v,vSpeed(v),dt)) vArrive(v); else if(spec.hunt&&v.job&&v.job.type==='hunt'&&v.path.length<2){ v.think=0; v.state='idle'; v.job=null; } return; }
   if(v.state==='work'){ const j=v.job; v.workT+=dt;
+    if(j.type==='service'){ const b=buildingById(j.bid), c=bCenter(b), k=Math.min(1,dt*3); v.x+=(c.x-v.x)*k; v.y+=(c.y-v.y)*k; if(Math.random()<dt*26) spark(v.x+(Math.random()-0.5)*0.7,v.y+(Math.random()-0.5)*0.7,0.5+Math.random()*0.5,Math.random()<0.5?'#7ff7ea':'#ffd55e');
+      if(v.workT>=v.workMax){ finishService(v); v.job=null; v.state='idle'; v.think=0; } return; }
     if(j.type==='cool'){ Snd.play('drill'); if(Math.random()<dt*30){ const tx=j.idx%G.W+0.5,ty=((j.idx/G.W)|0)+0.5; spark(v.x*0.4+tx*0.6,v.y*0.4+ty*0.6,0.4,Math.random()<0.5?'#cfe8ff':'#8fb8ff'); } }
     else if(j.type==='clear'){ Snd.play('drill'); if(Math.random()<dt*18) spark(v.x+Math.cos(v.dir)*0.4,v.y+Math.sin(v.dir)*0.4,0.15,'#8a7462'); }
     else { Snd.play('bigdrill'); if(Math.random()<dt*22){ const tx=j.idx%G.W+0.5,ty=((j.idx/G.W)|0)+0.5; spark(v.x*0.3+tx*0.7,v.y*0.3+ty*0.7,0.3,Math.random()<0.6?'#ffd55e':'#9a8572'); } }
@@ -825,7 +903,7 @@ function vThinkDrill(v){
 function vThinkClear(v){
   const start=tileOfE(v), {dist,par}=bfs(start); let best=null,bs=1e9;
   for(const [i,kind] of G.marks){ if(kind!=='clear') continue; const key='c'+i; if(claimed(key,v)||dist[i]<0) continue; if(dist[i]<bs){bs=dist[i];best={type:'clear',key,idx:i,stand:i};} }
-  if(!best&&(G.demo||autoCfg.clear)) for(let i=0;i<G.t.length;i++){ if(G.t[i]!==RUBBLE||!G.rev[i]||G.marks.has(i)||dist[i]<0) continue; if(dist[i]<bs){bs=dist[i];best={type:'clear',key:'c'+i,idx:i,stand:i,auto:true};} }
+  if(!best) for(let i=0;i<G.t.length;i++){ if(G.t[i]!==RUBBLE||!G.rev[i]||G.marks.has(i)||dist[i]<0) continue; if(dist[i]<bs){bs=dist[i];best={type:'clear',key:'c'+i,idx:i,stand:i,auto:true};} }
   if(best){ const p=pathFrom(par,start,best.stand); if(!p) return; takeAuto(best); claim(best.key,v); v.job=best; v.path=p; v.state='walk'; }
 }
 function frontierTile(i){ const x=i%G.W,y=(i/G.W)|0; for(let dy=-3;dy<=3;dy++) for(let dx=-3;dx<=3;dx++){ const nx=x+dx,ny=y+dy; if(inb(nx,ny)&&!G.rev[idx(nx,ny)]) return true; } return false; }
@@ -853,7 +931,7 @@ function coolLava(i){ G.t[i]=RUBBLE; G.terrainDirty=true; burst(i%G.W+0.5,((i/G.
 function huntTick(v,dt){
   v.cd=(v.cd||0)-dt; let tgt=null,bd=5;
   for(const c of G.creatures){ if(c.state==='emerge'||c.state==='burrow'||!G.rev[tileOfE(c)]) continue; const d=Math.hypot(c.x-v.x,c.y-v.y); if(d<bd){ bd=d; tgt=c; } }
-  if(tgt){ v.aim=Math.atan2(tgt.y-v.y,tgt.x-v.x); if(v.cd<=0){ v.cd=0.8; G.beams.push({x1:v.x,y1:v.y,x2:tgt.x,y2:tgt.y,life:0.22,h1:0.75}); Snd.play('zap'); hitCreature(tgt); } }
+  if(tgt){ v.aim=Math.atan2(tgt.y-v.y,tgt.x-v.x); if(v.cd<=0){ v.cd=0.8/vTool(v); G.beams.push({x1:v.x,y1:v.y,x2:tgt.x,y2:tgt.y,life:0.22,h1:0.75}); Snd.play('zap'); hitCreature(tgt); } }
 }
 function vThinkHunt(v){
   const start=tileOfE(v), {dist,par}=bfs(start); let best=null,bd=1e9;
@@ -866,7 +944,7 @@ function vThinkCart(v){
   const spec=VT[v.type], start=tileOfE(v), {dist,par}=bfs(start);
   const hasStore=storageTiles().some(([i])=>dist[i]>=0);
   if(!hasStore) return;
-  if(v.cargo.length<spec.cap){
+  if(v.cargo.length<vCap(v)){
     let best=null,bd=1e9;
     for(const it of G.items){ if(it.carriedBy) continue; const key='i'+it.id; if(claimed(key,v)) continue; const i=tileOfE(it);
       if(!G.rev[i]||dist[i]<0) continue; const d=dist[i]+(it.type==='crystal'?-1:0); if(d<bd){bd=d;best={type:'carry',key,item:it,stand:i};} }
@@ -879,9 +957,10 @@ function vArrive(v){
   switch(j.type){
     case 'move': v.job=null; v.state='wait'; v.tt=6; break;
     case 'explore': case 'hunt': v.job=null; v.state='idle'; v.think=0.2; break;
-    case 'cool': v.state='work'; v.workT=0; v.workMax=VT[v.type].cool; faceTo(v,j.idx); break;
-    case 'drill': v.state='work'; v.workT=0; v.workMax=INFO[G.t[j.idx]].time/VT[v.type].drill/(G.turbo?1.3:1); faceTo(v,j.idx); break;
-    case 'clear': v.state='work'; v.workT=0; v.workMax=VT[v.type].clear; break;
+    case 'service': v.state='work'; v.workT=0; v.workMax=3; break;
+    case 'cool': v.state='work'; v.workT=0; v.workMax=VT[v.type].cool/vTool(v); faceTo(v,j.idx); break;
+    case 'drill': v.state='work'; v.workT=0; v.workMax=INFO[G.t[j.idx]].time/VT[v.type].drill/(G.turbo?1.3:1)/vTool(v); faceTo(v,j.idx); break;
+    case 'clear': v.state='work'; v.workT=0; v.workMax=VT[v.type].clear/vTool(v); break;
     case 'carry': { const it=j.item; releaseKey(j.key); it.carriedBy=v.id; v.cargo.push(it); v.job=null; v.state='idle'; v.think=0; Snd.play('pick'); break; }
     case 'deliver': { for(const it of v.cargo) collect(it,v); v.cargo=[]; v.job=null; v.state='idle'; v.think=0.3; break; }
   }
@@ -901,7 +980,7 @@ function buildVehicle(type,garage){
 
 /* ---------- recycling: crystals always come back in full, ore for half ---------- */
 function vehRefund(v){ const c=VT[v.type].cost; return {ore:Math.floor(c.ore/2),crystal:c.crystal}; }
-function bldRefund(b){ const c=BT[b.type].cost, h=b.heavy?HEAVY_DOCK_COST:{ore:0,crystal:0}; return {ore:Math.floor((c.ore+h.ore)/2),crystal:c.crystal+h.crystal}; }
+function bldRefund(b){ if(b===mainCamp()) return {ore:0,crystal:0}; const c=BT[b.type].cost, h=b.heavy?HEAVY_DOCK_COST:{ore:0,crystal:0}; return {ore:Math.floor((c.ore+h.ore)/2),crystal:c.crystal+h.crystal}; }
 function refundText(r){ return [r.crystal?r.crystal+' kristal':'',r.ore?r.ore+' erts':''].filter(Boolean).join(' en '); }
 function giveBack(r,x,y){ G.res.ore+=r.ore; G.res.crystal+=r.crystal; if(r.crystal) floatText(x,y,'+'+r.crystal+' kristal','#5ff3e4'); else floatText(x,y,'+'+r.ore+' erts','#e8873a'); burst(x,y,'#5ff3e4',18,0.4); }
 function recycleVehicle(v){ exitVehicle(v); G.vehicles=G.vehicles.filter(o=>o!==v); releaseKey('v'+v.id); giveBack(vehRefund(v),v.x,v.y); G.marksDirty=true; Snd.play('tele'); }
@@ -956,7 +1035,7 @@ function commandVehicle(v,i){
     G.marks.set(i,'drill'); G.marksDirty=true; job={type:'drill',key:'d'+i,idx:i,stand:s}; }
   else if(spec.cool&&t===LAVA&&G.rev[i]){ const s=drillStand(i,dist); if(s<0){ toast('Deze lava is niet bereikbaar.','warn'); return; } job={type:'cool',key:'l'+i,idx:i,stand:s}; }
   else if(spec.clear&&t===RUBBLE&&dist[i]>=0){ G.marks.set(i,'clear'); G.marksDirty=true; job={type:'clear',key:'c'+i,idx:i,stand:i}; }
-  else if(spec.cap&&it&&v.cargo.length<spec.cap&&dist[i]>=0){ job={type:'carry',key:'i'+it.id,item:it,stand:i}; }
+  else if(spec.cap&&it&&v.cargo.length<vCap(v)&&dist[i]>=0){ job={type:'carry',key:'i'+it.id,item:it,stand:i}; }
   else if(walkable(i)&&dist[i]>=0) job={type:'move',stand:i};
   else { toast(isWall(t)&&!spec.drill?'De '+spec.name+' kan niet boren.':'Daar kan de '+spec.name+' niet komen.','warn'); return; }
   assign(v,job,par,start);
@@ -1022,7 +1101,7 @@ function floatText(x,y,text,color){ G.texts.push({x,y,h:0.9,text,color,life:1.4}
 function update(dt){
   G.time+=dt;
   for(const mn of G.miners) updMiner(mn,dt);
-  if(!(G.time<G.nextDispatch)){ G.nextDispatch=G.time+0.4; dispatchBuilders(); }
+  if(!(G.time<G.nextDispatch)){ G.nextDispatch=G.time+0.4; dispatchBuilders(); dispatchService(); }
   for(const v of G.vehicles) updVehicle(v,dt);
   for(const c of G.creatures.slice()) updCreature(c,dt);
   for(const b of G.buildings){ b.anim+=dt; if(!b.built||b.type!=='tower') continue; b.cd-=dt; if(b.cd>0) continue;
@@ -1031,7 +1110,7 @@ function update(dt){
     if(tgt){ b.cd=1.1; G.beams.push({x1:bc.x,y1:bc.y,x2:tgt.x,y2:tgt.y,life:0.22}); Snd.play('zap'); hitCreature(tgt); } }
   if(G.m.cr&&G.time>=G.nextCreature){ G.nextCreature=G.time+G.m.cr.every*(0.7+Math.random()*0.6);
     if(G.creatures.length<(G.m.cr.max||2+Math.min(Math.max(G.mi,0),3))) spawnCreature(); }
-  const n=activeMiners().length, cap=AIR_BASE+countBuilt('air')*AIR_UNIT, deficit=Math.max(0,n-cap);
+  const n=activeMiners().length, cap=airPlaces(), deficit=Math.max(0,n-cap);
   if(deficit>0) G.o2=Math.max(0,G.o2-deficit*G.m.o2*dt); else G.o2=Math.min(100,G.o2+0.35*dt);
   if(G.o2<30&&!G.warned.o230){ G.warned.o230=1; toast('Zuurstof onder 30%. Bouw een Luchtzuiveraar!','warn'); Snd.play('alarm'); }
   if(G.o2<12&&!G.warned.o212){ G.warned.o212=1; toast('Zuurstof bijna op!','warn'); Snd.play('alarm'); }
@@ -1044,8 +1123,9 @@ function update(dt){
   cam.shake=Math.max(0,cam.shake-dt);
   if(!G.demo&&G.time>=(G.nextCheck||25)){ G.nextCheck=G.time+8; crystalCheck(); }
   if(G.time>=G.nextErode){ G.nextErode=G.time+G.m.erode*(0.7+Math.random()*0.6); erodeLava(); }
+  if(G.m.limit&&!G.demo) for(const s of [180,60]) if(G.m.limit>s*2&&G.m.limit-G.time<s&&!G.warned['t'+s]){ G.warned['t'+s]=1; toast('Nog '+s/60+(s>60?' minuten':' minuut')+'. Je hebt nog nodig: '+missingText()+'.','warn'); Snd.play('alarm'); }
   if(goalList(G.m,true).every(g=>g.ok)) endGame(true);
-  else if(G.m.limit&&G.time>=G.m.limit) endGame(false,'De tijd is om. Grauwdal kon niet langer wachten.');
+  else if(G.m.limit&&G.time>=G.m.limit) { const c=crystalsInMachines(); endGame(false,'De tijd is om. Je kwam nog tekort: '+missingText()+'.'+(G.m.target&&G.res.crystal<G.m.target&&c?' Er zaten nog '+c+' kristallen in je voertuigen; die krijg je terug als je ze terugstuurt.':'')); }
   else if(G.o2<=0) endGame(false,'De zuurstof is op. De ploeg moest halsoverkop naar boven.');
 }
 
@@ -1144,7 +1224,7 @@ function makeAssets(){
   G3.hemi=new THREE.SphereGeometry(1,32,14,0,Math.PI*2,0,Math.PI/2);
   G3.cone=new THREE.ConeGeometry(1,1,16);
   G3.oct=new THREE.OctahedronGeometry(1,0);
-  G3.lightCone=new THREE.ConeGeometry(1,1,24,1,true);
+  G3.under=new THREE.RingGeometry(0.72,1,40).rotateX(-Math.PI/2); G3.lightCone=new THREE.ConeGeometry(1,1,24,1,true);
   G3.dode=new THREE.DodecahedronGeometry(1,0);
   G3.torus=new THREE.TorusGeometry(1,0.07,8,40);
   G3.tube=new THREE.CylinderGeometry(1,1,1,28,1,true); G3.vault=new THREE.CylinderGeometry(1,1,1,28,1,false,Math.PI/2,Math.PI); G3.arch=new THREE.TorusGeometry(1,0.045,6,24,Math.PI);
@@ -1188,6 +1268,7 @@ function makeAssets(){
   M.steel=ph(0x565c63,{shininess:60,specular:0x3c3c3c}); M.teeth=ph(0xa9adb0,{shininess:70,specular:0x555555}); M.tread=ph(0x3b3835,{shininess:12}); M.slate=ph(0x3f5a78,{shininess:35}); M.suit=ph(0x2a5bb0);
   M.canopy=ph(0x2c5566,{shininess:150,specular:0xbfe4f0,transparent:true,opacity:0.38,depthWrite:false,side:THREE.DoubleSide});
   { const t=canvasTex((c,s)=>{ const g=c.createLinearGradient(0,0,0,s); g.addColorStop(0,'rgba(255,255,255,.5)'); g.addColorStop(0.35,'rgba(255,255,255,.13)'); g.addColorStop(1,'rgba(255,255,255,0)'); c.fillStyle=g; c.fillRect(0,0,s,s); }); M.lightBeam=new THREE.MeshBasicMaterial({color:0x8a6632,map:t,transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}); }
+  M.under=new THREE.MeshBasicMaterial({color:0x18a89c,transparent:true,opacity:0.55,depthWrite:false,blending:THREE.AdditiveBlending});
   M.crew=new THREE.MeshPhongMaterial({vertexColors:true,shininess:22,specular:0x222222});
   M.shop=ph(0x5a4a3c); M.pack=ph(0x8a4a22,{shininess:10}); M.scout=ph(0x3aa37a); M.coolBlue=ph(0x3f7fc0); M.tank=ph(0xdfe6ee,{shininess:60}); M.dome=ph(0x66707a,{shininess:20,specular:0x222222}); M.garage=ph(0x6b7178,{shininess:50});
   M.lampGlow.color.setRGB(2.2,1.5,0.6); M.bulb.color.setRGB(2.6,1.9,1.0); M.cyanGlow.color.setRGB(0.12,1.8,1.6); M.redGlow.color.multiplyScalar(2.4); M.eye.color.multiplyScalar(2.2); M.airGlow.color.setRGB(0.3,0.85,2.0);
@@ -1560,6 +1641,14 @@ function makeBuilding(b){
       cyl(M.cyan2,0,0.5,0,0.035,0.7); cyl(M.graphite,0,0.88,0,0.2,0.06); ring(M.cyanGlow,0,0.92,0,0.17);
       for(let k=0;k<3;k++){ const a=k*Math.PI*2/3; const o=box(M.ochre,Math.sin(a)*0.18,1.03,Math.cos(a)*0.18,0.045,0.26,0.04,a); o.rotation.order='YXZ'; o.rotation.x=0.18; const q=box(M.metal,Math.sin(a)*0.17,1.21,Math.cos(a)*0.17,0.03,0.13,0.03,a); q.rotation.order='YXZ'; q.rotation.x=-0.5; }
       u.gem=mk(Gm.oct,M.crystal,0,1.15,0,0.11,0.2,0.11,body); break; }
+    case 'upgrade': {
+      slab(1.96); box(M.graphite,0,0.08,0,1.1,0.02,1.9); for(const z of [-0.7,-0.35,0,0.35,0.7]) for(const x of [-0.5,0.5]) box(M.cyan2,x,0.093,z,0.05,0.012,0.16);
+      for(const x of [-1,1]) for(const z of [-1,1]){ box(M.graphite,x*0.8,0.16,z*0.66,0.26,0.2,0.3); const o=box(M.panel,x*0.74,0.74,z*0.6,0.15,1.12,0.17); o.rotation.set(-z*0.13,0,x*0.13); const q=box(M.ochre,x*0.83,0.62,z*0.68,0.05,0.8,0.08); q.rotation.set(-z*0.13,0,x*0.13); box(M.window,x*0.8,0.3,z*0.82,0.1,0.05,0.02); }
+      box(M.panel,0,1.36,0,1.36,0.16,1.12); box(M.graphite,0,1.26,0,1.2,0.05,0.98); box(M.ochre,0,1.46,0,1.4,0.04,1.16); for(const z of [-0.58,0.58]){ box(M.hazard,0,1.36,z,0.9,0.09,0.02); }
+      cyl(M.graphite,0,1.55,0,0.34,0.16); cyl(M.panel,0,1.72,0,0.24,0.2); for(let k=0;k<6;k++){ const a=k*Math.PI/3; box(M.window,Math.sin(a)*0.24,1.72,Math.cos(a)*0.24,0.09,0.07,0.02,a); box(M.ochre,Math.sin(a+0.52)*0.27,1.66,Math.cos(a+0.52)*0.27,0.04,0.34,0.05,a+0.52); }
+      cyl(M.graphite,0,1.85,0,0.27,0.05); ring(M.cyanGlow,0,1.89,0,0.2); u.gem=mk(Gm.oct,M.crystal,0,2.1,0,0.12,0.22,0.12,body); u.gemY=2.1;
+      u.scan=new THREE.Group(); body.add(u.scan); mk(Gm.torus,M.cyanGlow,0,0,0,0.52,0.52,0.52,u.scan).rotation.x=Math.PI/2; mk(Gm.torus,M.graphite,0,0,0,0.58,0.58,0.58,u.scan).rotation.x=Math.PI/2;
+      u.arms=[]; for(const x of [-1,1]){ const a=new THREE.Group(); a.position.set(x*0.58,1.12,0); body.add(a); mk(Gm.box,M.ochre,-x*0.03,-0.17,0,0.07,0.36,0.07,a); const f=mk(Gm.box,M.steel,-x*0.11,-0.37,0,0.2,0.05,0.05,a); mk(Gm.sph,M.cyan2,-x*0.2,-0.39,0,0.028,0.028,0.028,a); bake(a,'uparm'+x,{}); u.arms.push(a); } break; }
     case 'lamp': {
       box(M.concrete,0,0.03,0,0.44,0.07,0.44); for(let k=0;k<3;k++){ const a=k*Math.PI*2/3; const o=box(M.ochre,Math.sin(a)*0.1,0.2,Math.cos(a)*0.1,0.035,0.34,0.035,a); o.rotation.order='YXZ'; o.rotation.x=-0.5; }
       cyl(M.graphite,0,0.7,0,0.03,1.1); cyl(M.ochre,0,0.62,0,0.045,0.06); box(M.graphite,0,0.28,0.07,0.12,0.16,0.1);
@@ -1572,6 +1661,10 @@ function makeBuilding(b){
 }
 function entMesh(key,factory,obj){ let g=R.ents.get(key); if(!g){ g=factory(obj); g.traverse(o=>{ if(o.isMesh&&o.material&&o.material.type!=='MeshBasicMaterial'){ o.castShadow=true; o.receiveShadow=true; } }); R.ents.set(key,g); R.scene.add(g); } g.userData.alive=true; return g; }
 
+const crowd=new Map();
+function crowdAdd(mesh){ const key=mesh.geometry.uuid+mesh.material.uuid; let m=crowd.get(key); if(!m){ m=new THREE.InstancedMesh(mesh.geometry,mesh.material,300); m.frustumCulled=false; m.castShadow=mesh.material.type!=='MeshBasicMaterial'; m.receiveShadow=true; m.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(900).fill(1),3); m.n=0; crowd.set(key,m); R.scene.add(m); } if(m.n<300) m.setMatrixAt(m.n++,mesh.matrixWorld); }
+function crowdWalk(o){ for(const c of o.children){ if(!c.visible) continue; if(c.isMesh) crowdAdd(c); else crowdWalk(c); } }
+function crowdFlush(){ for(const m of crowd.values()){ m.count=m.n; m.visible=m.n>0; m.instanceMatrix.needsUpdate=true; m.n=0; } }
 function syncEntities(){
   for(const g of R.ents.values()) g.userData.alive=false;
   const tm=G.time;
@@ -1582,7 +1675,8 @@ function syncEntities(){
     if(b.heavy&&!u.heavy){ u.heavy=true; const M=R.M,Gm=R.G; mk(Gm.box,M.yellow,-0.46,0.55,0,0.06,1.1,0.06,u.body); mk(Gm.box,M.yellow,0.46,0.55,0,0.06,1.1,0.06,u.body); mk(Gm.box,M.hazard,0,1.1,0,1.0,0.08,0.1,u.body); u.hook=mk(Gm.box,M.darkMetal,0,0.9,0,0.08,0.3,0.08,u.body); }
     if(u.hook) u.hook.position.x=Math.sin(tm*0.7)*0.3;
     if(u.core){ u.core.rotation.y=tm*1.2; u.core.position.y=1.03+Math.sin(tm*1.7)*0.02; } if(u.dish) u.dish.rotation.y=Math.sin(tm*0.35)*1.6; if(u.beam) u.beam.scale.y=0.72*(0.8+Math.sin(tm*2.5)*0.2);
-    if(u.fan&&b.built) u.fan.rotation.y=tm*6; if(u.gear&&b.built) u.gear.rotation.z=tm*1.2; if(u.gem){ u.gem.rotation.y=tm*1.5; u.gem.position.y=1.15+Math.sin(tm*2)*0.04; } }
+    if(u.fan&&b.built) u.fan.rotation.y=tm*6; if(u.gear&&b.built) u.gear.rotation.z=tm*1.2; if(u.gem){ u.gem.rotation.y=tm*1.5; u.gem.position.y=(u.gemY||1.15)+Math.sin(tm*2)*0.04; }
+    if(u.scan){ const at=G.vehicles.find(v=>v.state==='work'&&v.job&&v.job.type==='service'&&v.job.bid===b.id); u.act=(u.act||0)+((at?1:0)-(u.act||0))*0.08; u.scan.position.y=1.16-u.act*(0.5+Math.sin(tm*4)*0.4); u.arms.forEach((a,k)=>{ a.rotation.z=(k?-1:1)*u.act*(0.35+Math.sin(tm*9+k*2)*0.18); a.rotation.x=u.act*Math.sin(tm*5+k)*0.5; }); } }
   for(const it of G.items){ if(it.carriedBy||!G.rev[tileOfE(it)]) continue; const g=entMesh('i'+it.id,makeItem,it);
     g.position.set(it.x,Math.sin(tm*3+it.bob)*0.03,it.y); g.userData.m.rotation.y=tm*1.5+it.bob; }
   for(const mn of G.miners){ if(mn.state==='lost'||mn.state==='driving') continue; const g=entMesh('m'+mn.id,makeMiner,mn), u=g.userData;
@@ -1596,9 +1690,11 @@ function syncEntities(){
     u.tool.visible=working; if(working){ u.bit.rotation.y=tm*40; u.tool.rotation.x=mn.job.type==='drill'?0:0.9; u.upper.rotation.x=mn.job.type==='build'?Math.sin(tm*12)*0.12:0.05; } else u.upper.rotation.x=0;
     const ct=mn.carry?mn.carry.type:null; if(ct!==u.carryType){ u.carry.clear(); if(ct) u.carry.add(resMesh(ct,1)); u.carryType=ct; }
     g.rotation.z=mn.state==='stun'?Math.sin(tm*10)*0.25:0;
-    const s=mn.state==='teleport'?clamp(1-mn.tt/1.5,0.05,1):1; g.scale.set(1.1,1.1*s,1.1); }
+    const s=mn.state==='teleport'?clamp(1-mn.tt/1.5,0.05,1):1; g.scale.set(1.1,1.1*s,1.1); g.visible=false; g.updateMatrixWorld(true); crowdWalk(g); }
+  crowdFlush();
   for(const v of G.vehicles){ const g=entMesh('v'+v.id,makeVehicle,v), u=g.userData;
     g.position.set(v.x,0,v.y); g.rotation.y=Math.PI/2-v.dir; u.driver.visible=!!v.driver; for(const q of u.beams) q.visible=!!v.driver;
+    { const n=lvl(v,'motor')+lvl(v,'tool')+lvl(v,'cargo'); if(n&&!u.glow){ u.glow=new THREE.Mesh(R.G.under,R.M.under); u.glow.position.y=0.03; g.add(u.glow); } if(u.glow) u.glow.scale.setScalar(0.62+n*0.045); }
     if(v.moving) u.roll=(u.roll||0)+0.05; if(u.lugs&&u.rolled!==u.roll){ u.rolled=u.roll; runTracks(u,u.roll||0); } if(u.lugs&&u.rolled===undefined&&!u.init){ u.init=1; runTracks(u,0); }
     if(u.bits) u.bits.forEach((b,k)=>{ b.rotation.y-=(k?-1:1)*(v.state==='work'?0.55:v.moving?0.1:0); });
     if(u.dish) u.dish.rotation.y=tm*3;
@@ -1608,7 +1704,7 @@ function syncEntities(){
     if(u.blade) u.blade.position.y=0.14+(v.state==='work'?Math.abs(Math.sin(tm*9))*0.05:0);
     if(u.wheels&&v.moving) for(const w of u.wheels) w.rotation.x+=0.25;
     g.position.y=v.state==='work'?Math.sin(tm*50)*0.01:v.moving?Math.abs(Math.sin(v.anim*9))*0.012:0; g.rotation.z=v.state==='stun'?Math.sin(tm*10)*0.08:0;
-    if(u.cargo){ const sig=v.cargo.map(c=>c.type[0]).join(''); if(sig!==u.cargoSig){ u.cargo.clear(); v.cargo.forEach((c,k)=>{ const m=resMesh(c.type,1.2); m.position.set((k%2?0.1:-0.1),0.06,0.16-Math.floor(k/2)*0.2); u.cargo.add(m); }); u.cargoSig=sig; } } }
+    if(u.cargo){ const sig=v.cargo.map(c=>c.type[0]).join(''); if(sig!==u.cargoSig){ u.cargo.clear(); v.cargo.forEach((c,k)=>{ const m=resMesh(c.type,1.2); const q=k%VT[v.type].cap; m.position.set((q%2?0.1:-0.1),0.06+Math.floor(k/VT[v.type].cap)*0.14,0.16-Math.floor(q/2)*0.2); u.cargo.add(m); }); u.cargoSig=sig; } } }
   for(const c of G.creatures){ if(!G.rev[tileOfE(c)]) continue; const g=entMesh('c'+c.id,makeCreature,c), u=g.userData;
     let s=1; if(c.state==='emerge') s=0.3+0.7*(1-clamp(c.tt/1.6,0,1)); if(c.state==='burrow') s=clamp(c.tt/1.1,0,1);
     g.position.set(c.x,-(1-s)*0.3,c.y); g.rotation.y=Math.PI/2-c.dir; const w=Math.sin(c.anim*8)*0.06;
@@ -1662,7 +1758,7 @@ function render3d(){
     for(const mn of G.miners) if(mn.state!=='lost'&&mn.state!=='driving'){ add(mn.x+Math.cos(mn.dir)*0.1,0.62,mn.y+Math.sin(mn.dir)*0.1,0.32,0.25,0.1); if(mn.carry&&mn.carry.type==='crystal') add(mn.x,0.85,mn.y,0.05,0.3,0.28); }
     for(const v of G.vehicles) if(v.driver){ const s=(VT[v.type].size||1)*1.15, fx=Math.cos(v.dir), fz=Math.sin(v.dir); add(v.x+fx*0.45*s,0.42*s,v.y+fz*0.45*s,0.4,0.34,0.18); }
     for(const b of G.buildings) if(b.built){ const c=bCenter(b);
-      if(b.type==='base') add(c.x,0.2,c.y,0.08,0.4,0.38); else if(b.type==='tower') add(c.x,1.15,c.y,0.08,0.45,0.42); else if(b.type==='lamp') add(c.x,1.3,c.y,0.55,0.48,0.3); else if(b.type==='air') add(c.x,0.68,c.y,0.1,0.18,0.4); }
+      if(b.type==='base') add(c.x,0.2,c.y,0.08,0.4,0.38); else if(b.type==='upgrade') add(c.x,2.1,c.y,0.08,0.45,0.42); else if(b.type==='tower') add(c.x,1.15,c.y,0.08,0.45,0.42); else if(b.type==='lamp') add(c.x,1.3,c.y,0.55,0.48,0.3); else if(b.type==='air') add(c.x,0.68,c.y,0.1,0.18,0.4); }
     for(const c of G.creatures) if(G.rev[tileOfE(c)]&&c.state!=='burrow') add(c.x,0.27,c.y,0.35,0.18,0.02);
     R.glowD.geometry.setDrawRange(0,g); R.glowD.geometry.attributes.position.needsUpdate=true; R.glowD.geometry.attributes.color.needsUpdate=true; }
   { const pa=R.dust.geometry.attributes.position.array, ca=R.dust.geometry.attributes.color.array, t=performance.now()/1000;
@@ -1742,6 +1838,7 @@ cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('pointerdown',e=>{
   Snd.init(); if(!G||G.over||!R.ok) return; pointerIsMouse=e.pointerType==='mouse';
   try{cv.setPointerCapture(e.pointerId);}catch(_){}
+  if(e.isPrimary){ pointers.clear(); pinch=null; }
   pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(pointers.size===2){ const [a,b]=[...pointers.values()]; pinch={d:Math.hypot(a.x-b.x,a.y-b.y),a:Math.atan2(b.y-a.y,b.x-a.x),cx:(a.x+b.x)/2,cy:(a.y+b.y)/2}; if(down) down.moved=true; return; }
   down={x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,button:e.button,moved:false,paint:false};
@@ -1756,7 +1853,7 @@ cv.addEventListener('pointermove',e=>{
     let da=an-pinch.a; da=Math.atan2(Math.sin(da),Math.cos(da)); cam.yaw+=da; cam.yawTo=cam.yaw; syncCam();
     pinch={d,a:an,cx,cy}; return; }
   if(!down) return;
-  if(!down.moved&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>8) down.moved=true;
+  if(!down.moved&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>(pointerIsMouse?6:16)){ down.moved=true; down.lx=e.clientX; down.ly=e.clientY; }
   if(down.paint){ paintAt(e.clientX,e.clientY,down); }
   else if(down.moved){ panBy(down.lx,down.ly,e.clientX,e.clientY); }
   down.lx=e.clientX; down.ly=e.clientY;
@@ -1815,6 +1912,7 @@ function rightTap(sx,sy){ const p=pickTile(sx,sy); if(!p||!inb(p.tx,p.ty)) retur
 function placeBuilding(type,x,y){
   const d=BT[type];
   if(!canAfford(d.cost)){ toast('Niet genoeg materiaal voor '+d.name+'.','warn'); return; }
+  if(type==='base'&&G.buildings.filter(b=>b.type==='base').length>=MAX_CAMPS){ toast('Meer dan '+MAX_CAMPS+' Basiskampen kan niet.','warn'); return; }
   if(!canPlace(type,x,y)){ toast('Bouw op vrije, opgeruimde grotvloer.','warn'); return; }
   const camp=G.buildings.find(b=>b.type==='base'); if(camp&&bfs(idx(camp.x,camp.y)).dist[idx(x,y)]<0){ toast('Daar kan nog niemand komen. Boor er eerst een weg naartoe.','warn'); return; }
   pay(d.cost); addBuilding(type,x,y,false); Snd.play('click'); toast('Bouwplaats voor '+d.name+' uitgezet');
@@ -1854,10 +1952,17 @@ function setTool(t){
 document.querySelectorAll('.tool').forEach(b=>b.addEventListener('click',()=>{ Snd.init(); const t=b.dataset.tool;
   if(t==='build'&&tool==='build'&&!$('#buildmenu').hidden){ setTool('select'); return; }
   if(t==='build'){ buildType=null; } setTool(t); Snd.play('click'); }));
+/* Live panels are redrawn while people use them. A redraw between finger down and finger up would
+   replace the button under the finger and swallow the tap, so redraws wait until the press is over. */
+const live={pressed:null,wait:new Map(),html:new Map()};
+function setLive(el,html,force){ if(live.html.get(el)===html&&!force) return; if(live.pressed===el&&!force){ live.wait.set(el,html); return; } live.wait.delete(el); if(live.html.get(el)!==html){ live.html.set(el,html); el.innerHTML=html; } }
+for(const id of ['#panel','#buildmenu']) $(id).addEventListener('pointerdown',()=>{ live.pressed=$(id); });
+const pressDone=()=>{ if(!live.pressed) return; setTimeout(()=>{ live.pressed=null; for(const [el,h] of [...live.wait]) setLive(el,h); },80); };
+addEventListener('pointerup',pressDone,true); addEventListener('pointercancel',pressDone,true);
 function openBuildMenu(){
   const bm=$('#buildmenu'); bm.hidden=false;
-  bm.innerHTML=BUILD_ORDER.map(k=>{ const d=BT[k], ok=canAfford(d.cost);
-    return `<button class="bcard" data-b="${k}" ${ok?'':'disabled'}><b>${d.name}</b><div class="cost">${d.cost.ore?`<span class="o">${d.cost.ore} erts</span>`:''}${d.cost.crystal?`<span class="c">${d.cost.crystal} kristal</span>`:''}</div><span>${d.desc}</span></button>`; }).join('');
+  setLive(bm,BUILD_ORDER.map(k=>{ const d=BT[k], ok=canAfford(d.cost);
+    return `<button class="bcard" data-b="${k}" ${ok?'':'disabled'}><b>${d.name}</b><div class="cost">${d.cost.ore?`<span class="o">${d.cost.ore} erts</span>`:''}${d.cost.crystal?`<span class="c">${d.cost.crystal} kristal</span>`:''}</div><span>${d.desc}</span></button>`; }).join(''));
 }
 $('#buildmenu').addEventListener('click',e=>{ const b=e.target.closest('.bcard'); if(!b||b.disabled) return; buildType=b.dataset.b; $('#buildmenu').hidden=true; toast('Tik op vrije grotvloer om de '+BT[buildType].name+' te plaatsen.'); Snd.play('click'); });
 
@@ -1883,6 +1988,7 @@ function vehicleStatus(v){
   if(j){ if(j.type==='drill') return v.state==='work'?'Boort '+INFO[G.t[j.idx]].name.toLowerCase():'Rijdt naar een muur';
     if(j.type==='clear') return v.state==='work'?'Schuift puin weg':'Rijdt naar puin';
     if(j.type==='cool') return v.state==='work'?'Koelt lava af':'Rijdt naar lava';
+    if(j.type==='service') return v.state==='work'?'Krijgt een update':'Op weg naar de Upgradetoren';
     if(j.type==='explore') return VT[v.type].scout?'Verkent onbekend gebied':'Rijdt terug naar het kamp';
     if(j.type==='hunt') return 'Jaagt op een rotskruiper';
     if(j.type==='carry') return 'Haalt '+(j.item.type==='crystal'?'een kristal':'erts')+' op';
@@ -1897,36 +2003,38 @@ function updatePanel(force){
     if(sel.kind==='miner'){ if(!G.miners.includes(o)||o.state==='driving') sel=null; else { const st=minerStatus(o); sig='m'+o.id+st;
       html=`<h3>${o.name}</h3><p>${st}</p><p>Tik op een muur, puin, vloer of een leeg voertuig om ${o.name} daarheen te sturen.</p><div class="row"><button class="btn" data-act="desel">Klaar</button></div>`; } }
     else if(sel.kind==='vehicle'){ if(!G.vehicles.includes(o)) sel=null; else { const st=vehicleStatus(o), d=o.driver?G.miners.find(m=>m.id===o.driver):null;
-      sig='v'+o.id+st+(d?d.id:0)+o.cargo.length+o.locked;
-      html=`<h3>${VT[o.type].name}</h3><p>${st}</p><p>${d?'Bestuurder: '+d.name+'.':'Geen bestuurder.'}${VT[o.type].cap?' Lading: '+o.cargo.length+'/'+VT[o.type].cap+'.':''} ${VT[o.type].desc}</p>
+      sig='v'+o.id+JSON.stringify(o.up||0)+st+(d?d.id:0)+o.cargo.length+o.locked;
+      html=`<h3>${VT[o.type].name}</h3><p>${st}</p><p>${d?'Bestuurder: '+d.name+'.':'Geen bestuurder.'}${VT[o.type].cap?' Lading: '+o.cargo.length+'/'+vCap(o)+'.':''} ${VT[o.type].desc}</p>${o.up?`<p>Niveau: motor ${lvl(o,'motor')}, gereedschap ${lvl(o,'tool')}${VT[o.type].cap?', laadbak '+lvl(o,'cargo'):''}.</p>`:''}
         <div class="row">${o.driver?'<button class="btn" data-act="exit">Uitstappen</button>':o.locked?'<button class="btn primary" data-act="unlock">Laat bemannen</button>':''}<button class="btn" data-act="recycle">Terugsturen · ${refundText(vehRefund(o))} terug</button><button class="btn" data-act="desel">Klaar</button></div>`; } }
     else if(sel.kind==='creature'){ if(!G.creatures.includes(o)) sel=null; else { sig='c'+o.id+o.hp+o.state;
       html=`<h3>Rotskruiper</h3><p>${o.state==='flee'?'Vlucht terug de wand in':'Op zoek naar kristallen'} · ${o.hp} leven</p><p>Een Wachttoren in de buurt jaagt hem weg.</p>`; } }
     else if(sel.kind==='building'){ if(!G.buildings.includes(o)) sel=null; else { const d=BT[o.type]; let extra='';
       if(!o.built) extra=`<p>In aanbouw: ${Math.round(o.progress*100)}%. ${(t=>t.length?t.map(m=>m.name).join(', ')+(t.some(m=>m.state==='work')?' bouwt.':' is onderweg.'):'Er wordt een bouwer opgeroepen.')(buildersOf(o))}</p><div class="row"><button class="btn" data-act="cancelb">Annuleren</button></div>`;
-      else if(o.type==='base'){ const n=activeMiners().length, ok=G.res.ore>=TELEPORT_COST&&n<MAX_MINERS;
-        extra=`<p>${n} van max. ${MAX_MINERS} delvers.</p><div class="row"><button class="btn primary" data-act="tele" ${ok?'':'disabled'}>Teleporteer delver · ${TELEPORT_COST} erts</button><button class="btn primary" data-act="tele5" ${G.res.ore>=TELEPORT_COST*5&&n+5<=MAX_MINERS?'':'disabled'}>5 delvers · ${TELEPORT_COST*5} erts</button></div><p>Het kamp heeft lucht voor ${AIR_BASE} delvers, elke Luchtzuiveraar voor ${AIR_UNIT} extra.</p>`; }
+      else if(o.type==='base'){ const n=activeMiners().length, ok=G.res.ore>=TELEPORT_COST&&n<maxMiners();
+        extra=`<p>${n} van max. ${maxMiners()} delvers.</p><div class="row"><button class="btn primary" data-act="tele" ${ok?'':'disabled'}>Teleporteer delver · ${TELEPORT_COST} erts</button><button class="btn primary" data-act="tele5" ${G.res.ore>=TELEPORT_COST*5&&n+5<=maxMiners()?'':'disabled'}>5 delvers · ${TELEPORT_COST*5} erts</button></div><p>Er is lucht voor ${airPlaces()} delvers.${countBuilt('base')<MAX_CAMPS?' Bouw nog een Basiskamp voor 30 plekken extra.':''}</p>`; }
       else if(o.type==='shop'){ extra=G.turbo?'<p>Turboboor actief: alle delvers boren sneller en kunnen harde rots aan.</p>':`<div class="row"><button class="btn primary" data-act="turbo" ${canAfford(TURBO_COST)?'':'disabled'}>Turboboor · ${TURBO_COST.ore} erts, ${TURBO_COST.crystal} kristal</button></div>`; }
       else if(o.type==='garage'){ const full=G.vehicles.length>=MAX_VEHICLES;
         extra=`<p>${G.vehicles.length} van max. ${MAX_VEHICLES} voertuigen.</p><div class="veh">`+Object.entries(VT).filter(([k,s])=>!s.heavy||o.heavy).map(([k,s])=>`<button class="btn primary" data-act="veh" data-vt="${k}" ${canAfford(s.cost)&&!full?'':'disabled'}>${s.name}<small>${s.cost.ore} erts, ${s.cost.crystal} kristal</small></button>`).join('')+'</div>'
           +(o.heavy?'':`<p>Zwaar Dok: ontgrendelt de Rotsvreter, de Kristaltruck en de Kruiperjager.</p><div class="row"><button class="btn" data-act="heavy" ${canAfford(HEAVY_DOCK_COST)?'':'disabled'}>Uitbreiden tot Zwaar Dok · ${HEAVY_DOCK_COST.ore} erts, ${HEAVY_DOCK_COST.crystal} kristal</button></div>`); }
-      else if(o.type==='air'){ extra=`<p>Totaal ${AIR_BASE+countBuilt('air')*AIR_UNIT} plekken lucht voor ${activeMiners().length} delvers.</p>`; }
+      else if(o.type==='upgrade'){ const f=fleet(), due=G.vehicles.filter(upgradeDue).length; extra=`<p>${!G.vehicles.length?'Je hebt nog geen voertuigen.':due?(G.vehicles.length-due)+' van '+G.vehicles.length+' voertuigen bijgewerkt. De rest komt één voor één langs.':'Alle '+G.vehicles.length+' voertuigen zijn bijgewerkt.'}</p><div class="veh one">`+Object.entries(UPG).map(([k,u])=>{ const l=f[k], c=upgCost(l+1), max=l>=UPG_MAX; return `<button class="btn primary" data-act="upg" data-k="${k}" ${!max&&canAfford(c)?'':'disabled'}>${u.name} · niveau ${l}/${UPG_MAX}<small>${u.text}. ${max?'Hoogste niveau':c.ore+' erts, '+c.crystal+' kristal voor de hele vloot'}</small></button>`; }).join('')+'</div>'; }
+      else if(o.type==='air'){ extra=`<p>Totaal ${airPlaces()} plekken lucht voor ${activeMiners().length} delvers.</p>`; }
       if(o.type==='garage'&&o.built&&G.vehicles.length){ const r=G.vehicles.map(vehRefund).reduce((a,c)=>({ore:a.ore+c.ore,crystal:a.crystal+c.crystal}),{ore:0,crystal:0}); extra+=`<div class="row"><button class="btn" data-act="recycleall">${sel.sure==='all'?'Zeker weten? Tik nog eens':'Alle voertuigen terugsturen · '+refundText(r)+' terug'}</button></div>`; }
-      if(!o.built) extra+=''; if(o.built&&o.type!=='base') extra+=`<div class="row"><button class="btn" data-act="demolish">${sel.sure==='dem'?'Zeker weten? Tik nog eens':'Slopen · '+refundText(bldRefund(o))+' terug'}</button></div>`;
+      if(!o.built) extra+=''; if(o.built&&o!==mainCamp()) extra+=`<div class="row"><button class="btn" data-act="demolish">${sel.sure==='dem'?'Zeker weten? Tik nog eens':'Slopen · '+refundText(bldRefund(o))+' terug'}</button></div>`;
       sig='b'+o.id+o.built+(sel.sure||'')+!!o.heavy+Math.round(o.progress*20)+extra.length+G.res.ore+G.res.crystal+G.turbo+G.vehicles.length;
       html=`<h3>${o.heavy?'Zwaar Dok':d.name}</h3><p>${d.desc}</p>${extra}`; } }
     else if(sel.kind==='tile'){ const v=G.t[sel.obj]; sig='t'+sel.obj+v+G.turbo; let h=INFO[v].hint; if(v===HARD&&G.turbo) h='Met de Turboboor kun je hier doorheen.';
       html=`<h3>${INFO[v].name}</h3><p>${h}</p>`; }
   }
-  if(sig!==panelSig||force){ panelSig=sig; const p=$('#panel'); p.innerHTML=html; p.hidden=!html; }
+  { const p=$('#panel'); panelSig=sig; if(!html&&live.pressed===p&&!force) return; setLive(p,html,force); p.hidden=!html; }
 }
 $('#panel').addEventListener('click',e=>{ const b=e.target.closest('[data-act]'); if(!b||b.disabled) return; const a=b.dataset.act;
   if(a==='desel'){ sel=null; }
-  else if(a==='tele'){ teleportMiner(); }
-  else if(a==='tele5'){ for(let k=0;k<5;k++) teleportMiner(true); toast('Vijf delvers komen binnen','good'); }
+  else if(a==='tele'){ teleportMiner(false,sel.obj); }
+  else if(a==='tele5'){ for(let k=0;k<5;k++) teleportMiner(true,sel.obj); toast('Vijf delvers komen binnen','good'); }
   else if(a==='turbo'){ if(canAfford(TURBO_COST)){ pay(TURBO_COST); G.turbo=true; G.marksDirty=true; toast('Turboboor geïnstalleerd! Harde rots is nu te doen.','good'); Snd.play('build'); } }
   else if(a==='veh'){ buildVehicle(b.dataset.vt,sel.obj); G.marksDirty=true; }
   else if(a==='heavy'){ if(canAfford(HEAVY_DOCK_COST)){ pay(HEAVY_DOCK_COST); sel.obj.heavy=true; Snd.play('build'); toast('Zwaar Dok klaar: Rotsvreter, Kristaltruck en Kruiperjager beschikbaar.','good'); } }
+  else if(a==='upg'){ buyUpgrade(b.dataset.k); }
   else if(a==='exit'){ exitVehicle(sel.obj); }
   else if(a==='recycle'){ const v=sel.obj; recycleVehicle(v); toast(VT[v.type].name+' teruggestuurd: '+refundText(vehRefund(v))+' terug.','good'); sel=null; }
   else if(a==='recycleall'){ if(sel.sure==='all'){ sel.sure=''; recycleAll(); } else sel.sure='all'; }
@@ -1934,8 +2042,8 @@ $('#panel').addEventListener('click',e=>{ const b=e.target.closest('[data-act]')
   else if(a==='unlock'){ sel.obj.locked=false; }
   else if(a==='cancelb'){ const o=sel.obj; G.res.ore+=BT[o.type].cost.ore; G.res.crystal+=BT[o.type].cost.crystal; removeBuilding(o); sel=null; }
   updatePanel(true); });
-function teleportMiner(quiet){
-  const base=G.buildings.find(b=>b.type==='base'); if(!base||G.res.ore<TELEPORT_COST||activeMiners().length>=MAX_MINERS) return;
+function teleportMiner(quiet,camp){
+  const base=camp&&camp.built?camp:mainCamp(); if(!base||G.res.ore<TELEPORT_COST||activeMiners().length>=maxMiners()) return;
   G.res.ore-=TELEPORT_COST; const c=bCenter(base); const mn=addMiner(c.x+0.5,c.y+0.5); mn.state='teleport'; mn.tt=1.5; Snd.play('tele'); mn.tt+=quiet?G.miners.filter(m=>m.state==='teleport').length*0.35:0; if(!quiet) toast(mn.name+' is erbij gekomen','good');
 }
 function toast(text,kind){ if(G&&G.demo) return; const box=$('#toasts'); const d=document.createElement('div'); d.className='toast'+(kind?' '+kind:''); d.textContent=text; box.appendChild(d);
@@ -1957,31 +2065,38 @@ function updateHint(force){
 
 function updateHud(){
   const n=activeMiners().length, o2=Math.ceil(G.o2);
-  if(!$('#goalstat').hidden){ const parts=goalList(G.m,true).filter((g,k)=>!(G.m.target&&k===0)).map(g=>(g.ok?'✓ ':'')+g.txt);
-    if(G.m.limit) parts.push('⏱ '+fmtTime(Math.max(0,G.m.limit-G.time))); const t=parts.join(' · '); if($('#v-goal').textContent!==t) $('#v-goal').textContent=t; }
+  if(!$('#goalstat').hidden){ const parts=goalList(G.m,true).map(g=>((g.ok?'✓ ':'')+g.txt).replace(/ /g,'\u00a0'));
+    if(G.m.limit) parts.push('⏱\u00a0'+fmtTime(Math.max(0,G.m.limit-G.time))); const t=parts.join(' · '); if($('#v-goal').textContent!==t) $('#v-goal').textContent=t; $('#goalstat').classList.toggle('hurry',!!G.m.limit&&G.m.limit-G.time<120); }
   const s=G.res.crystal+'|'+G.res.ore+'|'+o2+'|'+n;
   if(s===G.lastUi) return; G.lastUi=s;
   $('#v-crystal').textContent=G.res.crystal; $('#v-ore').textContent=G.res.ore; $('#v-o2').textContent=o2+'%'; $('#v-miners').textContent=n;
   $('#o2bar').style.width=G.o2+'%'; $('#o2wrap').classList.toggle('low',G.o2<30);
   if(!$('#buildmenu').hidden) openBuildMenu();
 }
-function togglePause(){ if(!G||G.over) return; G.paused=!G.paused; $('#pausebanner').hidden=!G.paused; $('#btn-pause').classList.toggle('on',G.paused); }
+function togglePause(){ if(!G||G.over) return; G.paused=!G.paused; if(G.paused) saveGame(); $('#pausebanner').hidden=!G.paused; $('#btn-pause').classList.toggle('on',G.paused); }
 function cycleSpeed(){ if(!G) return; G.speed=G.speed===1?2:G.speed===2?3:1; $('#btn-speed').textContent=G.speed+'×'; $('#btn-speed').classList.toggle('on',G.speed>1); }
 $('#btn-pause').onclick=()=>{Snd.init();togglePause();};
 $('#btn-speed').onclick=()=>{Snd.init();cycleSpeed();};
 $('#btn-sound').onclick=()=>{ Snd.init(); Snd.on=!Snd.on; $('#btn-sound').style.opacity=Snd.on?1:.4; };
+function goalsHtml(){ return '<ul class="goals" style="padding:0">'+goalList(G.m,true).map(g=>`<li class="${g.ok?'ok':''}">${g.label.charAt(0).toUpperCase()+g.label.slice(1)}<span>${g.have} van ${g.need}${g.ok?' ✓':', nog '+(g.need-g.have)}</span><i><b style="width:${Math.min(100,g.have/g.need*100)}%"></b></i></li>`).join('')+'</ul>'; }
+function showBriefing(){ const m=G.m, c=crystalsInMachines(), short=m.target&&G.res.crystal<m.target;
+  showModal(`<div class="eyebrow">Briefing · ${m.free?'Vrij spel':'Missie '+(G.mi+1)}</div><h2>${m.name}</h2><p>${m.brief}</p>${goalsHtml()}<p>Alle doelen moeten tegelijk gehaald zijn.${m.limit?' Je hebt nog <b>'+fmtTime(Math.max(0,m.limit-G.time))+'</b> van de '+fmtTime(m.limit)+'.':''}${m.target?' Kristallen die je uitgeeft, tellen niet mee.':''}</p>${short&&c?`<p>In je voertuigen zitten ${c} kristallen. Stuur je er een terug, dan krijg je die terug.</p>`:''}
+  <div class="row"><button class="btn primary big" data-m="resume">Verder spelen</button><button class="btn big" data-m="back">Menu</button></div>`); }
+$('#stats').addEventListener('click',()=>{ if(!G||G.demo||G.over) return; Snd.init(); Snd.play('click'); if(!G.paused) togglePause(); showBriefing(); });
 function showMenu(){ showModal(`<h2>Gepauzeerd</h2><p>${G.m.name}: ${goalList(G.m,true).map(g=>(g.ok?'✓ ':'')+g.txt).join(', ')}. Speeltijd ${fmtTime(G.time)}${G.m.limit?' van '+fmtTime(G.m.limit):''}.</p>
+  <div class="row"><button class="btn big" data-m="brief">Briefing en doelen</button></div>
   <div class="eyebrow">Beeld</div>
   <div class="row"><button class="btn big" data-m="quality">Beeldkwaliteit: <b>${quality===1?'Mooi':'Snel'}</b></button></div>
   <p style="font-size:12px">Mooi heeft schaduwen en een scherper beeld. Kies Snel als je telefoon warm wordt of hapert.</p>
   <div class="eyebrow">Delvers werken zelf</div>
-  <div class="row"><button class="btn big" data-m="auto-drill">Zelf boren: <b>${AUTO_DRILL_NAME[autoCfg.drill]}</b></button><button class="btn big" data-m="auto-clear">Puin zelf ruimen: <b>${autoCfg.clear?'Aan':'Uit'}</b></button></div>
-  <p style="font-size:12px">Jouw eigen markeringen gaan altijd voor. Vrije delvers kiezen zelf een klus, kristaladers eerst.</p>
+  <div class="row"><button class="btn big" data-m="auto-drill">Delvers boren zelf: <b>${AUTO_DRILL_NAME[autoCfg.drill]}</b></button><button class="btn big" data-m="auto-clear">Delvers ruimen zelf puin: <b>${autoCfg.clear?'Aan':'Uit'}</b></button></div>
+  <p style="font-size:12px">Jouw eigen markeringen gaan altijd voor. Vrije delvers kiezen zelf een klus, kristaladers eerst. Machines doen altijd hun eigen werk, ook als hier iets op Uit staat.</p>
   <div class="row"><button class="btn primary big" data-m="resume">Verder spelen</button><button class="btn big" data-m="restart">Opnieuw</button><button class="btn big" data-m="menu">Hoofdmenu</button></div>`); }
 $('#btn-menu').onclick=()=>{ if(!G) return; if(!G.paused) togglePause(); showMenu(); };
 
 /* ---------- screens ---------- */
-function renderMissions(){
+$('#resume-go').onclick=()=>{ Snd.init(); Snd.play('click'); if(!loadGame()){ renderResume(); } };
+function renderMissions(){ renderResume();
   $('#missions').innerHTML=MISSIONS.map((m,i)=>{ const locked=i>=progress.unlocked, best=progress.best[bestKey(i)], mm=applyCampDiff(m,campDiff,i);
     return `<button class="mcard" data-mi="${i}" ${locked||!R.ok?'disabled':''}><span class="num">MISSIE ${i+1}</span><b>${m.name}</b><span>${locked?'Rond de vorige missie af om deze te openen.':m.brief}</span>
     <div class="meta"><span>${goalList(mm,false).map(g=>g.txt).join(' · ')}${mm.limit?' · '+Math.round(mm.limit/60)+' min':''}</span>${best?`<span class="done">Gehaald in ${fmtTime(best)}</span>`:''}</div></button>`; }).join('');
@@ -1990,7 +2105,7 @@ function renderMissions(){
   for(const id of ['#fp-new','#fp-daily','#fp-load']) $(id).disabled=!R.ok;
 }
 $('#missions').addEventListener('click',e=>{ const b=e.target.closest('.mcard'); if(!b||b.disabled) return; Snd.init(); Snd.play('click'); briefing(+b.dataset.mi); });
-$('#btn-reset').onclick=()=>{ progress={unlocked:1,best:{}}; store.save(progress); renderMissions(); };
+$('#btn-reset').onclick=()=>{ progress={unlocked:1,best:{}}; store.save(progress); dropSave(); renderMissions(); };
 function renderDiff(){ document.querySelectorAll('.seg [data-d]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.d===campDiff))); $('#diff-desc').textContent=CAMP_DIFF[campDiff].desc; }
 document.querySelectorAll('.seg [data-d]').forEach(b=>b.addEventListener('click',()=>{ campDiff=+b.dataset.d; try{ localStorage.setItem('kristaldelvers.diff',campDiff); }catch(e){} Snd.init(); Snd.play('click'); renderDiff(); renderMissions(); }));
 renderDiff();
@@ -2026,13 +2141,15 @@ $('#modal').addEventListener('click',e=>{ const b=e.target.closest('[data-m]'); 
   if(a==='go'){ const mi=+b.dataset.mi; if(mi<0) newGame(-1,pendingFree); else newGame(mi); }
   else if(a==='reroll'||a==='newfree'){ const o=Object.assign({},(G&&G.m.free)||pendingFree.free,{seed:Math.floor(Math.random()*2e9)}); startFree(o); }
   else if(a==='auto-drill'){ autoCfg.drill=AUTO_DRILL[(AUTO_DRILL.indexOf(autoCfg.drill)+1)%AUTO_DRILL.length]; saveAuto(); showMenu(); }
+  else if(a==='brief'){ showBriefing(); }
+  else if(a==='back'){ showMenu(); }
   else if(a==='quality'){ quality=quality===1?0:1; qualityChosen=true; try{ localStorage.setItem('kristaldelvers.q',quality); }catch(e){} applyQuality(); showMenu(); }
   else if(a==='auto-clear'){ autoCfg.clear=!autoCfg.clear; saveAuto(); showMenu(); }
   else if(a==='resume'){ $('#screen-modal').hidden=true; if(G&&G.paused) togglePause(); }
   else if(a==='restart'){ newGame(G.mi,G.mi<0?G.m:undefined); }
   else if(a==='next'){ newGame(G.mi+1); }
   else if(a==='menu'){ toMenu(); } });
-function toMenu(){
+function toMenu(){ saveGame();
   G=null; sel=null; for(const id of ['#hud','#toolbar','#minimap','#mission-label','#panel','#buildmenu','#hint','#pausebanner','#camctl']) $(id).hidden=true;
   if(R.ok){ for(const g of R.ents.values()) R.scene.remove(g); R.ents.clear(); if(R.world){ R.scene.remove(R.world); R.world=null; } }
   octx.setTransform(1,0,0,1,0,0); octx.clearRect(0,0,ovl.width,ovl.height);
@@ -2049,7 +2166,7 @@ function startDemo(){
   G.res.ore=0; G.res.crystal=0; cam.yaw=cam.yawTo=Math.random()*6.28;
 }
 function endGame(win,reason){
-  if(G.over||G.demo) return; G.over=true;
+  if(G.over||G.demo) return; G.over=true; dropSave();
   if(win&&G.m.free){ Snd.play('win'); progress.freeWins=(progress.freeWins||0)+1; if(G.m.daily) (progress.daily=progress.daily||{})[G.m.daily]=Math.floor(G.time); store.save(progress); }
   else if(win){ Snd.play('win'); const mi=G.mi; progress.unlocked=Math.max(progress.unlocked,mi+2); const bk=bestKey(mi); if(!progress.best[bk]||G.time<progress.best[bk]) progress.best[bk]=Math.floor(G.time); store.save(progress); }
   else Snd.play('lose');
@@ -2066,6 +2183,7 @@ function endGame(win,reason){
    Main loop
    ========================================================= */
 let last=performance.now(), uiT=0;
+let savedAt=0;
 function frame(now){
   watchPace(now-last); const raw=Math.min(0.1,(now-last)/1000); last=now;
   if(G&&R.ok){
@@ -2076,6 +2194,7 @@ function frame(now){
     cam.yaw+=(cam.yawTo-cam.yaw)*Math.min(1,raw*8);
     if(G.demo){ cam.yaw+=raw*0.05; cam.yawTo=cam.yaw; const b=G.buildings[0]; if(b){ cam.x+=(b.x+1-cam.x)*raw*0.5; cam.y+=(b.y+1-cam.y)*raw*0.5; } if(G.time>240) startDemo(); }
     if(!G.paused&&!G.over&&(G.demo||$('#screen-modal').hidden)){ let t=raw*G.speed; while(t>0){ const s=Math.min(0.05,t); update(s); t-=s; if(G.over) break; } }
+    if(!G.demo&&!G.paused&&!G.over&&now-savedAt>10000){ savedAt=now; saveGame(); }
     if(!G.demo){ uiT-=raw; if(uiT<=0){ uiT=0.2; updatePanel(false); updateHint(false); drawMinimap(); }
     updateHud(); }
     render3d();
@@ -2085,6 +2204,8 @@ function frame(now){
 initGL();
 renderMissions();
 startDemo();
+// a new version reloads the page: carry a running mission straight across
+try{ const hot=window.claude&&window.claude.hot; if(hot&&hot.snapshot){ hot.snapshot(()=>({resume:saveGame()})); if(hot.ready) hot.ready(d=>{ if(d&&d.resume&&G&&G.demo) loadGame(); }); } }catch(e){}
 requestAnimationFrame(frame);
 window.__kd={get G(){return G;},newGame,update,commandUnit,markDrill,placeBuilding,teleportMiner,spawnCreature,buildVehicle,exitVehicle,cam,R};
 </script>

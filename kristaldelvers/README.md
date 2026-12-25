@@ -23,6 +23,10 @@ Open `index.html` in een browser, meer is niet nodig. Het werkt met muis en toet
 - Doel per missie staat bovenin. Haal het voordat de zuurstof (of de tijd) op is.
 
 - **Grote ploegen**: tot 30 delvers, ook per vijf te teleporteren. Bij een bouwplaats worden meteen bouwers opgeroepen (tot drie tegelijk); is iedereen aan het rijden, dan stapt de dichtstbijzijnde bestuurder even uit.
+- **Extra Basiskampen**: tot vier kampen, elk goed voor 30 delvers, met eigen teleporter en afleverpunt.
+- **Upgradetoren**: kies een verbetering (motor, gereedschap, laadbak, drie niveaus) en alle voertuigen komen één voor één langs.
+- **Briefing tijdens het spel**: tik op de balk linksboven of kies Briefing in het menu.
+- **Automatisch opslaan**: een lopende missie wordt in de browser bewaard en staat op het startscherm klaar.
 - **Terugsturen en slopen**: voertuigen en gebouwen geven alle kristallen en de helft van het erts terug. Zijn er echt te weinig kristallen over, dan schudt een aardschok nieuwe los.
 
 ## Grafisch
