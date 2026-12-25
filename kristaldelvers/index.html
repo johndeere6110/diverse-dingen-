@@ -78,12 +78,31 @@ button:focus-visible{outline:2px solid var(--hazard);outline-offset:2px}
 #panel{position:fixed;left:max(10px,var(--sal));bottom:calc(84px + var(--sab));width:min(290px,calc(100vw - 20px));padding:10px 12px;z-index:5;display:flex;flex-direction:column;gap:6px}
 #panel{max-height:min(62vh,calc(100vh - 250px));overflow-y:auto}
 #panel .veh{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#buildmenu{display:flex;flex-direction:column;gap:9px;width:min(700px,calc(100vw - 20px));max-height:min(66vh,calc(100vh - 210px));padding:12px}
+.bhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 12px;font-size:13px;color:var(--muted)}.bhead b{font-family:var(--f-display);font-weight:400;font-size:15px;color:var(--hazard)}.bhead i{font-style:normal;font-weight:700}.bhead .o{color:var(--ore)}.bhead .c{color:var(--crystal)}
+#buildmenu section{border:1px solid var(--line);border-left:4px solid var(--g);border-radius:6px;padding:8px;background:rgba(0,0,0,.22)}
+#buildmenu h4{margin:0 0 7px;font-size:13px;color:var(--text)}
+.bgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#buildmenu .bcard{position:relative;flex-direction:row;align-items:center;gap:8px;padding:7px 9px 7px 6px;background:#2b221b;border-color:#6a5443}
+#buildmenu .bcard:hover{border-color:var(--g)}
+.thumb{flex:none;width:62px;height:62px;border-radius:5px;background:radial-gradient(circle at 50% 60%,#5b4a3c,#1a1411) center/cover}
+.thumb::before{content:"";display:block;width:100%;height:100%;background:var(--pic) center/contain no-repeat}
+.btxt{display:flex;flex-direction:column;gap:2px;min-width:0}.btxt b{font-size:14px;line-height:1.15;color:var(--text);overflow-wrap:anywhere;hyphens:auto}.bdesc{font-size:12px;line-height:1.25;color:#c9b7a8}
+#buildmenu .cost{flex-wrap:wrap;gap:2px 9px;font-size:13px;line-height:1.3}#buildmenu .cost span{font-size:13px}#buildmenu .cost .o{color:var(--ore)}#buildmenu .cost .c{color:var(--crystal)}#buildmenu .cost .miss{color:#ff8f82;text-decoration:underline;text-underline-offset:2px}
+#buildmenu .black{font-size:12px;font-weight:700;color:#ff9d91}
+#buildmenu .lack{background:rgba(0,0,0,.28);border-style:dashed;border-color:var(--line)}#buildmenu .lack .thumb{filter:grayscale(.7) brightness(.72)}#buildmenu .lack .btxt b{color:#cbbcae}
+#buildmenu em{position:absolute;top:-6px;right:-5px;min-width:22px;padding:2px 5px;border-radius:9px;background:#120e0c;color:var(--text);border:1px solid var(--line);font:700 11px/1.2 var(--f-ui);text-align:center}
+#buildmenu strong{position:absolute;top:-7px;left:6px;padding:2px 7px;border-radius:9px;background:var(--danger);color:#1a0806;font-size:11px;line-height:1.2}
+@media (max-width:640px){.bgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}#buildmenu{padding:9px;gap:7px}#buildmenu .bcard{align-items:flex-start;gap:7px;padding:6px}.thumb{width:44px;height:44px}.btxt b{font-size:13px}.bdesc{font-size:11.5px}#buildmenu .cost span,#buildmenu .black{font-size:12px}#buildmenu .lack .bdesc{display:none}#buildmenu strong{font-size:10px;padding:1px 5px;left:2px;top:-8px}.bgrid{row-gap:11px}#buildmenu section{padding:6px 7px 7px}#buildmenu h4{margin-bottom:5px}.bcard{min-height:56px}}
 #panel .vgroup{border:1px solid var(--line);border-left:4px solid var(--ochre,#d08a1e);border-radius:6px;padding:8px;display:flex;flex-direction:column;gap:6px;background:rgba(0,0,0,.22)}
 #panel .vgroup.heavy{border-left-color:var(--air)}
 #panel .vgroup h4{margin:0;font-size:13px;color:var(--text)}
 #panel .vgroup.heavy .btn.primary{background:var(--air);color:#0c1420}
 #panel .vgroup.locked .veh{opacity:.55}
 #panel .veh .btn{position:relative}#panel .veh em{position:absolute;top:-6px;right:-5px;min-width:22px;padding:2px 5px;border-radius:9px;background:#120e0c;color:var(--text);border:1px solid var(--line);font:700 11px/1.2 var(--f-ui);text-align:center}
+#panel .lvbox{border:1px solid var(--line);border-left:4px solid var(--ok);border-radius:6px;padding:8px;display:flex;flex-direction:column;gap:6px;background:rgba(0,0,0,.22)}
+#panel .lvrow{display:flex;justify-content:space-between;align-items:center;font-size:13px}.pips{display:flex;gap:4px}.pips i{width:18px;height:7px;border-radius:3px;background:#0d0b0a;border:1px solid var(--line)}.pips i.on{background:var(--ok);border-color:var(--ok)}
+#panel .lvbox .btn{text-align:left;line-height:1.3}#panel .lvbox small{display:block;font-weight:500;opacity:.85;font-size:12px}#panel p.black{color:#ff9d91;font-weight:700}
 #panel .veh.one{grid-template-columns:minmax(0,1fr)}
 #panel .veh .btn{padding:6px 8px;text-align:left;line-height:1.25}
 #panel .veh small{display:block;font-weight:500;opacity:.8;font-size:11px}
@@ -297,10 +316,15 @@ const BT = {
   shop:  {name:'Werkplaats', w:1,h:1, cost:{ore:8,crystal:0}, light:4, lc:0xffd9a0, desc:'Ontgrendelt de Turboboor voor harde rots.'},
   garage:{name:'Voertuigdok', w:1,h:1, cost:{ore:8,crystal:1}, light:4.5, lc:0xffe2b8, desc:'Bouwt voertuigen. Uit te breiden tot Zwaar Dok voor de grote machines.'},
   upgrade:{name:'Upgradetoren', w:2,h:2, cost:{ore:14,crystal:2}, light:5, lc:0x9fe8ff, desc:'Kies een verbetering. Alle voertuigen komen vanzelf één voor één langs.'},
-  tower: {name:'Wachttoren', w:1,h:1, cost:{ore:5,crystal:2}, light:4.5, lc:0x7ff7ea, desc:'Zapt rotskruipers binnen 4,5 vakken.'},
+  tower: {name:'Wachttoren', w:1,h:1, cost:{ore:5,crystal:2}, light:4.5, lc:0x7ff7ea, desc:'Zapt rotskruipers in de buurt.'},
   lamp:  {name:'Lichtmast', w:1,h:1, cost:{ore:2,crystal:0}, light:7.5, lc:0xfff0c8, desc:'Verlicht een groot stuk grot.'},
 };
-const BUILD_ORDER = ['depot','air','shop','garage','upgrade','tower','lamp','base'];
+const BUILD_GROUPS = [
+  {name:'Kamp', color:'var(--hazard)', list:['base','depot','air']},
+  {name:'Machines', color:'var(--air)', list:['garage','upgrade','shop']},
+  {name:'Veiligheid en licht', color:'var(--crystal)', list:['tower','lamp']},
+];
+const BUILD_SHORT = {base:'Plek voor 30 delvers extra', depot:'Afleverpunt, scheelt lopen', air:'Lucht voor 8 delvers', garage:'Hier koop je voertuigen', upgrade:'Verbetert al je voertuigen', shop:'Turboboor voor harde rots', tower:'Verjaagt rotskruipers', lamp:'Verlicht een groot gebied'};
 const VT = {
   drill:   {name:'Boormachine', cost:{ore:10,crystal:2}, speed:1.9, drill:3, desc:'Boort 3× zo snel, ook door harde rots.'},
   dozer:   {name:'Puinschuiver', cost:{ore:8,crystal:1}, speed:2.6, clear:0.7, desc:'Schuift puin in een paar tellen weg. Elk hoopje levert erts op.'},
@@ -633,8 +657,27 @@ function addVehicle(type,x,y){
 }
 function unitById(id){ return G.miners.find(m=>m.id===id)||G.vehicles.find(v=>v.id===id); }
 function mainCamp(){ return G.buildings.find(b=>b.type==='base'); }
-function maxMiners(){ return CAMP_SIZE*Math.max(1,countBuilt('base')); }
-function airPlaces(){ return AIR_BASE+Math.max(0,countBuilt('base')-1)*AIR_CAMP+countBuilt('air')*AIR_UNIT; }
+/* ---------- building levels: three per building, paid in ore only ---------- */
+const BLD_MAX=3, bl=b=>b.lv||1, extraLv=t=>G.buildings.reduce((a,b)=>a+(b.built&&b.type===t?bl(b)-1:0),0), topLv=t=>G.buildings.reduce((a,b)=>b.built&&b.type===t?Math.max(a,bl(b)):a,1);
+const BLD={
+  base:   {cost:[25,50], text:l=>`plek voor ${30+10*(l-1)} delvers, ${5*(l-1)} extra lucht`},
+  depot:  {cost:[10,20], text:l=>l<2?'delvers brengen hier spullen heen':`trekt spullen binnen ${depotReach(l)} vakken vanzelf aan`},
+  air:    {cost:[12,24], text:l=>`lucht voor ${AIR_UNIT+4*(l-1)} delvers`},
+  garage: {cost:[15,30], text:l=>l<2?'standaard aantal voertuigen':`${3*(l-1)} voertuigen extra`},
+  upgrade:{cost:[12,24], text:l=>`${l+1} voertuigen tegelijk, ${fitTime(l)} sec per stuk`},
+  shop:   {cost:[14,28], text:l=>l<2?'delvers werken op normale snelheid':`delvers werken ${25*(l-1)}% sneller`},
+  tower:  {cost:[10,20], text:l=>`schiet ${String(towerReach(l)).replace('.',',')} vakken ver, ${(1/towerPace(l)).toFixed(1).replace('.',',')} schoten per sec`},
+  lamp:   {cost:[6,12],  text:l=>`verlicht ${Math.round(lampReach(l))} vakken`},
+};
+function depotReach(l){ return [0,3,5][l-1]; } function fitTime(l){ return [3,2,1.2][l-1]; } function towerReach(l){ return 4.5+(l-1); } function towerPace(l){ return [1.1,0.8,0.55][l-1]; } function lampReach(l){ return 7.5+3*(l-1); }
+function crewPace(){ return 1+0.25*(topLv('shop')-1); }
+function maxVehicles(){ return MAX_VEHICLES+3*extraLv('garage'); }
+function levelCost(b){ return bl(b)<BLD_MAX?{ore:BLD[b.type].cost[bl(b)-1],crystal:0}:null; }
+function levelUp(b){ const c=levelCost(b); if(!b.built||!c||!canAfford(c)) return; pay(c); b.lv=bl(b)+1; const q=bCenter(b); burst(q.x,q.y,'#ffd55e',34,1); floatText(q.x,q.y,'Niveau '+b.lv,'#ffd55e'); Snd.play('found'); toast(BT[b.type].name+' is nu niveau '+b.lv+': '+BLD[b.type].text(b.lv)+'.','good'); }
+// an upgraded depot pulls in loose crystals and ore by itself
+function depotPull(){ for(const b of G.buildings){ if(b.type!=='depot'||!b.built||bl(b)<2) continue; const c=bCenter(b), r=depotReach(bl(b)); const it=G.items.find(q=>!q.carriedBy&&G.rev[tileOfE(q)]&&Math.hypot(q.x-c.x,q.y-c.y)<=r); if(it){ burst(it.x,it.y,it.type==='crystal'?'#5ff3e4':'#e8873a',6,0.3); releaseKey('i'+it.id); collect(it,c); } } }
+function maxMiners(){ return CAMP_SIZE*Math.max(1,countBuilt('base'))+10*extraLv('base'); }
+function airPlaces(){ return AIR_BASE+Math.max(0,countBuilt('base')-1)*AIR_CAMP+5*extraLv('base')+countBuilt('air')*AIR_UNIT+4*extraLv('air'); }
 function activeMiners(){ return G.miners.filter(m=>m.state!=='lost'); }
 function spawnItem(type,x,y){ const it={kind:'item',id:G.nid++,type,x:x+0.5+(Math.random()-0.5)*0.5,y:y+0.5+(Math.random()-0.5)*0.5,carriedBy:0,bob:Math.random()*6}; G.items.push(it); return it; }
 function addBuilding(type,x,y,built){
@@ -803,8 +846,8 @@ function arrive(mn){
   const j=mn.job; if(!j){mn.state='idle';return;}
   switch(j.type){
     case 'move': mn.job=null; mn.state='wait'; mn.tt=5; mn.ordered=true; break;
-    case 'drill': mn.state='work'; mn.workT=0; mn.workMax=INFO[G.t[j.idx]].time/(G.turbo?1.6:1); faceTo(mn,j.idx); break;
-    case 'clear': mn.state='work'; mn.workT=0; mn.workMax=2.4/(G.turbo?1.3:1); break;
+    case 'drill': mn.state='work'; mn.workT=0; mn.workMax=INFO[G.t[j.idx]].time/(G.turbo?1.6:1)/crewPace(); faceTo(mn,j.idx); break;
+    case 'clear': mn.state='work'; mn.workT=0; mn.workMax=2.4/(G.turbo?1.3:1)/crewPace(); break;
     case 'build': mn.state='work'; mn.workT=0; mn.workMax=1; break;
     case 'carry': { const it=j.item; releaseKey(j.key); it.carriedBy=mn.id; mn.carry=it; mn.job=null; Snd.play('pick'); goDeliver(mn); break; }
     case 'deliver': { const it=mn.carry; mn.job=null; mn.state='idle';
@@ -842,7 +885,7 @@ function updMiner(mn,dt){
   if(mn.state==='walk'){ if(followPath(mn,2.5,dt)) arrive(mn); return; }
   if(mn.state==='work'){
     const j=mn.job; mn.workT+=dt;
-    if(j.type==='build'){ const b=buildingById(j.bid); b.progress+=dt/5; if(Math.random()<dt*8) spark(b.x+b.w/2,b.y+b.h/2,0.5,'#ffd55e');
+    if(j.type==='build'){ const b=buildingById(j.bid); b.progress+=dt/5*crewPace(); if(Math.random()<dt*8) spark(b.x+b.w/2,b.y+b.h/2,0.5,'#ffd55e');
       if(b.progress>=1){ b.progress=1; b.built=true; releaseKey(j.key); mn.job=null; mn.state='idle'; Snd.play('build'); if(!b.told){ b.told=1; toast(BT[b.type].name+' is klaar','good'); } }
       return; }
     if(j.type==='drill'){ Snd.play('drill'); if(Math.random()<dt*14){ const tx=j.idx%G.W+0.5,ty=((j.idx/G.W)|0)+0.5; spark(mn.x*0.4+tx*0.6,mn.y*0.4+ty*0.6,0.35,Math.random()<0.5?'#ffd55e':'#9a8572'); } }
@@ -861,7 +904,7 @@ const UPG={
   tool: {name:'Beter gereedschap', text:'+35% sneller boren, ruimen, koelen en zappen'},
   cargo:{name:'Grotere laadbak', text:'+2 lading voor wagens'},
 };
-const UPG_MAX=3, upgCost=l=>({ore:10*l,crystal:l});
+const UPG_MAX=3, upgCost=l=>({ore:15*l,crystal:0});
 function fleet(){ return G.fleet||(G.fleet={motor:0,tool:0,cargo:0}); }
 function lvl(v,k){ return v.up&&v.up[k]||0; }
 function upgradeDue(v){ const f=fleet(); return lvl(v,'motor')<f.motor||lvl(v,'tool')<f.tool||(!!VT[v.type].cap&&lvl(v,'cargo')<f.cargo); }
@@ -871,7 +914,7 @@ function vCap(v){ return VT[v.type].cap?VT[v.type].cap+2*lvl(v,'cargo'):0; }
 function buyUpgrade(k){ const f=fleet(), c=upgCost(f[k]+1); if(f[k]>=UPG_MAX||!canAfford(c)) return; pay(c); f[k]++; Snd.play('build'); const n=G.vehicles.filter(upgradeDue).length; toast(UPG[k].name+' niveau '+f[k]+(n?': '+n+' voertuig'+(n>1?'en komen':' komt')+' langs voor de update.':' staat klaar voor je volgende voertuigen.'),'good'); }
 // at most two per tower: one being fitted, one on its way, so the mine keeps running
 function dispatchService(){
-  for(const b of G.buildings){ if(b.type!=='upgrade'||!b.built) continue; let busy=G.vehicles.filter(v=>v.job&&v.job.type==='service'&&v.job.bid===b.id).length; if(busy>=2) continue;
+  for(const b of G.buildings){ if(b.type!=='upgrade'||!b.built) continue; let busy=G.vehicles.filter(v=>v.job&&v.job.type==='service'&&v.job.bid===b.id).length; if(busy>=bl(b)+1) continue;
     const site=idx(b.x,b.y), {dist,par}=bfs(site); let best=null,bs=1e9;
     for(const v of G.vehicles){ if(!v.driver||v.state==='stun'||v.state==='work'||(v.job&&v.job.type==='service')||!upgradeDue(v)) continue; const i=tileOfE(v); if(dist[i]<0) continue; const sc=dist[i]+(v.state==='idle'?0:3); if(sc<bs){ bs=sc; best=v; } }
     if(!best) continue; dropJob(best); const path=[]; let c=tileOfE(best); while(c!==site&&c>=0){ c=par[c]; path.push(c); }
@@ -963,7 +1006,7 @@ function vArrive(v){
   switch(j.type){
     case 'move': v.job=null; v.state='wait'; v.tt=6; break;
     case 'explore': case 'hunt': v.job=null; v.state='idle'; v.think=0.2; break;
-    case 'service': v.state='work'; v.workT=0; v.workMax=3; break;
+    case 'service': v.state='work'; v.workT=0; v.workMax=fitTime(bl(buildingById(j.bid))); break;
     case 'cool': v.state='work'; v.workT=0; v.workMax=VT[v.type].cool/vTool(v); faceTo(v,j.idx); break;
     case 'drill': v.state='work'; v.workT=0; v.workMax=INFO[G.t[j.idx]].time/VT[v.type].drill/(G.turbo?1.3:1)/vTool(v); faceTo(v,j.idx); break;
     case 'clear': v.state='work'; v.workT=0; v.workMax=VT[v.type].clear/vTool(v); break;
@@ -979,14 +1022,14 @@ function exitVehicle(v){
   v.driver=0; v.locked=true;
 }
 function buildVehicle(type,garage){
-  const spec=VT[type]; if(!canAfford(spec.cost)||G.vehicles.length>=MAX_VEHICLES||(spec.heavy&&!garage.heavy)) return;
+  const spec=VT[type]; if(!canAfford(spec.cost)||G.vehicles.length>=maxVehicles()||(spec.heavy&&!garage.heavy)) return;
   pay(spec.cost); const c=bCenter(garage); const v=addVehicle(type,c.x,c.y);
   burst(c.x,c.y,'#ffd55e',20,0.5); Snd.play('build'); toast(spec.name+' staat klaar. Een delver stapt zo in.','good'); return v;
 }
 
 /* ---------- recycling: crystals always come back in full, ore for half ---------- */
 function vehRefund(v){ const c=VT[v.type].cost; return {ore:Math.floor(c.ore/2),crystal:c.crystal}; }
-function bldRefund(b){ if(b===mainCamp()) return {ore:0,crystal:0}; const c=BT[b.type].cost, h=b.heavy?HEAVY_DOCK_COST:{ore:0,crystal:0}; return {ore:Math.floor((c.ore+h.ore)/2),crystal:c.crystal+h.crystal}; }
+function bldRefund(b){ if(b===mainCamp()) return {ore:0,crystal:0}; const c=BT[b.type].cost, h=b.heavy?HEAVY_DOCK_COST:{ore:0,crystal:0}; const l=BLD[b.type].cost.slice(0,bl(b)-1).reduce((a,q)=>a+q,0); return {ore:Math.floor((c.ore+h.ore+l)/2),crystal:c.crystal+h.crystal}; }
 function refundText(r){ return [r.crystal?r.crystal+' kristal':'',r.ore?r.ore+' erts':''].filter(Boolean).join(' en '); }
 function giveBack(r,x,y){ G.res.ore+=r.ore; G.res.crystal+=r.crystal; if(r.crystal) floatText(x,y,'+'+r.crystal+' kristal','#5ff3e4'); else floatText(x,y,'+'+r.ore+' erts','#e8873a'); burst(x,y,'#5ff3e4',18,0.4); }
 function recycleVehicle(v){ exitVehicle(v); G.vehicles=G.vehicles.filter(o=>o!==v); releaseKey('v'+v.id); giveBack(vehRefund(v),v.x,v.y); G.marksDirty=true; Snd.play('tele'); }
@@ -1107,13 +1150,13 @@ function floatText(x,y,text,color){ G.texts.push({x,y,h:0.9,text,color,life:1.4}
 function update(dt){
   G.time+=dt;
   for(const mn of G.miners) updMiner(mn,dt);
-  if(!(G.time<G.nextDispatch)){ G.nextDispatch=G.time+0.4; dispatchBuilders(); dispatchService(); }
+  if(!(G.time<G.nextDispatch)){ G.nextDispatch=G.time+0.4; dispatchBuilders(); dispatchService(); depotPull(); }
   for(const v of G.vehicles) updVehicle(v,dt);
   for(const c of G.creatures.slice()) updCreature(c,dt);
   for(const b of G.buildings){ b.anim+=dt; if(!b.built||b.type!=='tower') continue; b.cd-=dt; if(b.cd>0) continue;
-    const bc=bCenter(b); let tgt=null,bd=4.5;
+    const bc=bCenter(b); let tgt=null,bd=towerReach(bl(b));
     for(const c of G.creatures){ if(c.state==='emerge'||c.state==='burrow') continue; const d=Math.hypot(c.x-bc.x,c.y-bc.y); if(d<bd){bd=d;tgt=c;} }
-    if(tgt){ b.cd=1.1; G.beams.push({x1:bc.x,y1:bc.y,x2:tgt.x,y2:tgt.y,life:0.22}); Snd.play('zap'); hitCreature(tgt); } }
+    if(tgt){ b.cd=towerPace(bl(b)); G.beams.push({x1:bc.x,y1:bc.y,x2:tgt.x,y2:tgt.y,life:0.22}); Snd.play('zap'); hitCreature(tgt); } }
   if(G.m.cr&&G.time>=G.nextCreature){ G.nextCreature=G.time+G.m.cr.every*(0.7+Math.random()*0.6);
     if(G.creatures.length<(G.m.cr.max||2+Math.min(Math.max(G.mi,0),3))) spawnCreature(); }
   const n=activeMiners().length, cap=airPlaces(), deficit=Math.max(0,n-cap);
@@ -1585,6 +1628,15 @@ function bakeColored(group,key,skip=[]){ const parts=group.children.filter(o=>o.
   if(!g){ const P=[],Q=[],C=[]; for(const m of parts){ m.updateMatrix(); const e=(m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone()).applyMatrix4(m.matrix); for(const v of e.attributes.position.array) P.push(v); for(const v of e.attributes.normal.array) Q.push(v); for(let k=0;k<e.attributes.position.count;k++) C.push(m.material.color.r,m.material.color.g,m.material.color.b); }
     g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(Q,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(C,3)); bakeCache.set(key,g); }
   const o=new THREE.Mesh(g,R.M.crew); group.add(o); return o; }
+function makeThumb(type){
+  const d=BT[type], N=192, g=makeBuilding({type,x:0,y:0,w:d.w,h:d.h,built:true}), sc=new THREE.Scene(), rt=new THREE.WebGLRenderTarget(N,N); g.position.set(0,0,0); g.userData.scaffold.visible=false; sc.add(g);
+  sc.add(new THREE.AmbientLight(0xffffff,0.95)); const a=new THREE.DirectionalLight(0xfff0dc,0.95); a.position.set(3,6,4); sc.add(a); const e=new THREE.DirectionalLight(0x9fc8ff,0.4); e.position.set(-4,2,-2); sc.add(e);
+  const box=new THREE.Box3().setFromObject(g), c=box.getCenter(new THREE.Vector3()), r=box.getSize(new THREE.Vector3()).length()*0.46, cam3=new THREE.OrthographicCamera(-r,r,r,-r,0.1,30); cam3.position.set(c.x+4,c.y+4.2,c.z+6); cam3.lookAt(c);
+  const px=new Uint8Array(N*N*4), old=R.r.getClearColor(new THREE.Color()), oa=R.r.getClearAlpha(), sh=R.r.shadowMap.enabled; R.r.shadowMap.enabled=false; R.r.setClearColor(0,0); R.r.setRenderTarget(rt); R.r.clear(); R.r.render(sc,cam3); R.r.readRenderTargetPixels(rt,0,0,N,N,px); R.r.setRenderTarget(null); R.r.setClearColor(old,oa); R.r.shadowMap.enabled=sh; rt.dispose();
+  const q=document.createElement('canvas'); q.width=q.height=N; const x=q.getContext('2d'), im=x.createImageData(N,N); for(let y=0;y<N;y++) im.data.set(px.subarray((N-1-y)*N*4,(N-y)*N*4),y*N*4); for(let k=3;k<im.data.length;k+=4) if(im.data[k]) im.data[k]=255; x.putImageData(im,0,0); return q.toDataURL('image/png');
+}
+function makeThumbs(){ if(!R.ok) return; const todo=BUILD_GROUPS.flatMap(g=>g.list), st=document.createElement('style'); document.head.appendChild(st);
+  const next=()=>{ const t=todo.shift(); if(!t) return; try{ st.appendChild(document.createTextNode('.th-'+t+'{--pic:url('+makeThumb(t)+')}')); }catch(e){} setTimeout(next,120); }; setTimeout(next,900); }
 function makeBuilding(b){
   const M=R.M,Gm=R.G,g=new THREE.Group(),u={}; const body=new THREE.Group(); g.add(body); u.body=body;
   const box=(m,x,y,z,w,h,d,ry,rx,rz)=>{ const o=mk(Gm.box,m,x,y,z,w,h,d,body); o.rotation.set(rx||0,ry||0,rz||0); return o; };
@@ -1676,6 +1728,7 @@ function syncEntities(){
   const tm=G.time;
   for(const b of G.buildings){ const g=entMesh('b'+b.id,makeBuilding,b), u=g.userData;
     u.body.scale.y=b.built?1:0.12+0.88*b.progress; u.scaffold.visible=!b.built;
+    if((u.lv||1)!==bl(b)){ u.lv=bl(b); if(u.lvG) g.remove(u.lvG); const q=u.lvG=new THREE.Group(), M=R.M, w=b.w/2-0.07, h=u.lv>2?0.62:0.36; for(const x of [-w,w]) for(const z of [-w,w]){ mk(R.G.box,M.graphite,x,0.13,z,0.1,0.12,0.1,q); mk(R.G.cyl,M.ochre,x,h/2+0.1,z,0.026,h,0.026,q); mk(R.G.box,M.cyan2,x,h+0.12,z,0.06,0.06,0.06,q); if(u.lv>2){ mk(R.G.box,M.window,x,h*0.55,z,0.066,0.05,0.066,q); mk(R.G.oct,M.crystal,x,h+0.23,z,0.045,0.08,0.045,q); } } for(const [x,z,a,c] of [[0,w,2*w,0.03],[0,-w,2*w,0.03],[w,0,0.03,2*w],[-w,0,0.03,2*w]]) mk(R.G.box,u.lv>2?M.cyan2:M.ochre,x,0.09,z,a,0.02,c,q); bake(q,'lv'+u.lv+':'+b.w,{}); q.traverse(o=>{ if(o.isMesh&&o.material.type!=='MeshBasicMaterial') o.castShadow=true; }); g.add(q); }
     if(u.ring){ const p=(Math.sin(tm*2.5)+1)/2; u.ring.scale.setScalar(u.ringR+p*0.05); u.ring.material.opacity=0.5+p*0.5; }
     if(u.beacon) u.beacon.visible=Math.sin(tm*4)>0;
     if(b.heavy&&!u.heavy){ u.heavy=true; const M=R.M,Gm=R.G; mk(Gm.box,M.yellow,-0.46,0.55,0,0.06,1.1,0.06,u.body); mk(Gm.box,M.yellow,0.46,0.55,0,0.06,1.1,0.06,u.body); mk(Gm.box,M.hazard,0,1.1,0,1.0,0.08,0.1,u.body); u.hook=mk(Gm.box,M.darkMetal,0,0.9,0,0.08,0.3,0.08,u.body); }
@@ -1741,7 +1794,7 @@ function render3d(){
   const cand=[];
   for(const mn of G.miners) if(mn.state!=='lost'&&mn.state!=='driving') cand.push([mn.x+Math.cos(mn.dir)*0.25,0.75,mn.y+Math.sin(mn.dir)*0.25,0xffd9a0,1.5,5.2,0]);
   for(const v of G.vehicles){ const sc=VT[v.type].scout; cand.push([v.x+Math.cos(v.dir)*(sc?1.2:0.5),sc?0.9:0.6,v.y+Math.sin(v.dir)*(sc?1.2:0.5),sc?0xe8f4ff:0xfff2d0,v.driver?(sc?1.7:1.05):0.35,sc?8.5:6,0]); }
-  for(const b of G.buildings){ const c=bCenter(b); cand.push([c.x,1.2,c.y,BT[b.type].lc,b.built?0.95:0.5,BT[b.type].light*1.15,-1]); }
+  for(const b of G.buildings){ const c=bCenter(b); cand.push([c.x,1.2,c.y,BT[b.type].lc,b.built?0.95:0.5,(b.type==='lamp'?lampReach(bl(b)):BT[b.type].light)*1.15,-1]); }
   for(const bm of G.beams) cand.push([bm.x2,0.6,bm.y2,0x9ffff5,2.5,3,-3]);
   const x0=Math.max(0,Math.floor(cam.x-cam.dist*1.3)), x1=Math.min(G.W-1,Math.ceil(cam.x+cam.dist*1.3)), y0=Math.max(0,Math.floor(cam.y-cam.dist*1.3)), y1=Math.min(G.H-1,Math.ceil(cam.y+cam.dist*1.3));
   for(let y=y0;y<=y1;y+=2) for(let x=x0;x<=x1;x+=2){ const i=idx(x,y); if(G.rev[i]&&G.t[i]===LAVA) cand.push([x+0.5,0.5,y+0.5,0xff5a1a,1.2,3.2,3]); }
@@ -1774,7 +1827,7 @@ function render3d(){
     R.dust.geometry.setDrawRange(0,R.dustN); R.dust.geometry.attributes.position.needsUpdate=true; R.dust.geometry.attributes.color.needsUpdate=true; }
   const so=sel&&(sel.kind==='miner'||sel.kind==='creature'||sel.kind==='vehicle')?sel.obj:null;
   R.selRing.visible=!!so; if(so){ R.selRing.position.set(so.x,0.03,so.y); R.selRing.scale.setScalar(so.kind==='vehicle'?1.6*(VT[so.type].size||1):1); R.selRing.material.color.setHex(so.kind==='creature'?0xff5d4d:0xf2c230); }
-  R.range.visible=!!(sel&&sel.kind==='building'&&sel.obj.type==='tower'); if(R.range.visible){ const c=bCenter(sel.obj); R.range.position.set(c.x,0.05,c.y); }
+  R.range.visible=!!(sel&&sel.kind==='building'&&sel.obj.type==='tower'); if(R.range.visible){ const c=bCenter(sel.obj); R.range.position.set(c.x,0.05,c.y); R.range.scale.setScalar(towerReach(bl(sel.obj))/4.5); }
   R.hover.visible=false; R.ghost.visible=false;
   if(pointerIsMouse&&hoverTile>=0&&!G.over){ const hx=hoverTile%G.W, hy=(hoverTile/G.W)|0;
     if(tool==='build'&&buildType){ const d=BT[buildType], ok=canPlace(buildType,hx,hy)&&canAfford(d.cost);
@@ -1967,10 +2020,13 @@ const pressDone=()=>{ if(!live.pressed) return; setTimeout(()=>{ live.pressed=nu
 addEventListener('pointerup',pressDone,true); addEventListener('pointercancel',pressDone,true);
 function openBuildMenu(){
   const bm=$('#buildmenu'); bm.hidden=false;
-  setLive(bm,BUILD_ORDER.map(k=>{ const d=BT[k], ok=canAfford(d.cost);
-    return `<button class="bcard" data-b="${k}" ${ok?'':'disabled'}><b>${d.name}</b><div class="cost">${d.cost.ore?`<span class="o">${d.cost.ore} erts</span>`:''}${d.cost.crystal?`<span class="c">${d.cost.crystal} kristal</span>`:''}</div><span>${d.desc}</span></button>`; }).join(''));
+  const short=c=>[(c.ore||0)-G.res.ore>0?(c.ore-G.res.ore)+' erts':'',(c.crystal||0)-G.res.crystal>0?(c.crystal-G.res.crystal)+' kristal':''].filter(Boolean).join(' en ');
+  const airLow=activeMiners().length>airPlaces()&&G.m.o2>0;
+  setLive(bm,`<div class="bhead"><b>Bouwen</b><span>Je hebt <i class="o">${G.res.ore} erts</i> en <i class="c">${G.res.crystal} kristal</i></span></div>`+BUILD_GROUPS.map(q=>`<section style="--g:${q.color}"><h4>${q.name}</h4><div class="bgrid">`+q.list.map(k=>{
+    const d=BT[k], n=G.buildings.filter(b=>b.type===k).length, max=k==='base'&&n>=MAX_CAMPS, lack=max?'':short(d.cost), no=max||lack;
+    return `<button class="bcard${no?' lack':''}" data-b="${k}"><span class="thumb th-${k}"></span><span class="btxt"><b>${d.name}</b><span class="bdesc">${BUILD_SHORT[k]}</span><span class="cost"><span class="o${d.cost.ore>G.res.ore?' miss':''}">${d.cost.ore} erts</span>${d.cost.crystal?`<span class="c${d.cost.crystal>G.res.crystal?' miss':''}">${d.cost.crystal} kristal</span>`:''}</span>${max?'<span class="black">Maximum bereikt</span>':lack?`<span class="black">Nog ${lack} nodig</span>`:''}</span>${n?`<em>${n}×</em>`:''}${k==='air'&&airLow?'<strong>Nu nodig</strong>':''}</button>`; }).join('')+'</div></section>').join(''));
 }
-$('#buildmenu').addEventListener('click',e=>{ const b=e.target.closest('.bcard'); if(!b||b.disabled) return; buildType=b.dataset.b; $('#buildmenu').hidden=true; toast('Tik op vrije grotvloer om de '+BT[buildType].name+' te plaatsen.'); Snd.play('click'); });
+$('#buildmenu').addEventListener('click',e=>{ const b=e.target.closest('.bcard'); if(!b) return; if(b.classList.contains('lack')){ toast(BT[b.dataset.b].name+': '+b.querySelector('.black').textContent.toLowerCase()+'.','warn'); return; } buildType=b.dataset.b; $('#buildmenu').hidden=true; toast('Tik op vrije grotvloer om de '+BT[buildType].name+' te plaatsen.'); Snd.play('click'); });
 
 let panelSig='';
 function minerStatus(mn){
@@ -2019,16 +2075,17 @@ function updatePanel(force){
       else if(o.type==='base'){ const n=activeMiners().length, ok=G.res.ore>=TELEPORT_COST&&n<maxMiners();
         extra=`<p>${n} van max. ${maxMiners()} delvers.</p><div class="row"><button class="btn primary" data-act="tele" ${ok?'':'disabled'}>Teleporteer delver · ${TELEPORT_COST} erts</button>${(k=>maxMiners()-n<2?'':`<button class="btn primary" data-act="tele5" ${k>1?'':'disabled'}>${maxMiners()-n<=5&&k===maxMiners()-n&&k>1?'Vul aan met '+k:(k>1?k:Math.min(5,Math.max(2,maxMiners()-n)))+' delvers'} · ${TELEPORT_COST*(k>1?k:Math.min(5,Math.max(2,maxMiners()-n)))} erts</button>`)(crewBatch())}</div><p>${n>=maxMiners()?'Je ploeg is vol. ':''}Er is lucht voor ${airPlaces()} delvers.${countBuilt('base')<MAX_CAMPS?' Bouw nog een Basiskamp voor 30 plekken extra.':''}</p>`; }
       else if(o.type==='shop'){ extra=G.turbo?'<p>Turboboor actief: alle delvers boren sneller en kunnen harde rots aan.</p>':`<div class="row"><button class="btn primary" data-act="turbo" ${canAfford(TURBO_COST)?'':'disabled'}>Turboboor · ${TURBO_COST.ore} erts, ${TURBO_COST.crystal} kristal</button></div>`; }
-      else if(o.type==='garage'){ const full=G.vehicles.length>=MAX_VEHICLES, have=k=>G.vehicles.filter(v=>v.type===k).length;
+      else if(o.type==='garage'){ const full=G.vehicles.length>=maxVehicles(), have=k=>G.vehicles.filter(v=>v.type===k).length;
         const group=(title,heavy,open)=>`<div class="vgroup${heavy?' heavy':''}${open?'':' locked'}"><h4>${title}</h4>`+(open?'':`<button class="btn unlock" data-act="heavy" ${canAfford(HEAVY_DOCK_COST)?'':'disabled'}>Ontgrendel met Zwaar Dok · ${HEAVY_DOCK_COST.ore} erts, ${HEAVY_DOCK_COST.crystal} kristal</button>`)+'<div class="veh">'+Object.entries(VT).filter(([k,q])=>!!q.heavy===heavy).map(([k,q])=>`<button class="btn primary" data-act="veh" data-vt="${k}" ${open&&canAfford(q.cost)&&!full?'':'disabled'}>${have(k)?`<em>${have(k)}×</em>`:''}${q.name}<small>${q.cost.ore} erts, ${q.cost.crystal} kristal</small></button>`).join('')+'</div>'
           +'</div>';
-        extra=`<p>${G.vehicles.length} van max. ${MAX_VEHICLES} voertuigen.${full?' Vol: stuur er eerst een terug.':''}</p>`+group('Kleine machines',false,true)+group('Grote machines',true,!!o.heavy); }
-      else if(o.type==='upgrade'){ const f=fleet(), due=G.vehicles.filter(upgradeDue).length; extra=`<p>${!G.vehicles.length?'Je hebt nog geen voertuigen.':due?(G.vehicles.length-due)+' van '+G.vehicles.length+' voertuigen bijgewerkt. De rest komt één voor één langs.':'Alle '+G.vehicles.length+' voertuigen zijn bijgewerkt.'}</p><div class="veh one">`+Object.entries(UPG).map(([k,u])=>{ const l=f[k], c=upgCost(l+1), max=l>=UPG_MAX; return `<button class="btn primary" data-act="upg" data-k="${k}" ${!max&&canAfford(c)?'':'disabled'}>${u.name} · niveau ${l}/${UPG_MAX}<small>${u.text}. ${max?'Hoogste niveau':c.ore+' erts, '+c.crystal+' kristal voor de hele vloot'}</small></button>`; }).join('')+'</div>'; }
+        extra=`<p>${G.vehicles.length} van max. ${maxVehicles()} voertuigen.${full?' Vol: stuur er eerst een terug.':''}</p>`+group('Kleine machines',false,true)+group('Grote machines',true,!!o.heavy); }
+      else if(o.type==='upgrade'){ const f=fleet(), due=G.vehicles.filter(upgradeDue).length; extra=`<p>${!G.vehicles.length?'Je hebt nog geen voertuigen.':due?(G.vehicles.length-due)+' van '+G.vehicles.length+' voertuigen bijgewerkt. De rest komt één voor één langs.':'Alle '+G.vehicles.length+' voertuigen zijn bijgewerkt.'}</p><div class="veh one">`+Object.entries(UPG).map(([k,u])=>{ const l=f[k], c=upgCost(l+1), max=l>=UPG_MAX; return `<button class="btn primary" data-act="upg" data-k="${k}" ${!max&&canAfford(c)?'':'disabled'}>${u.name} · niveau ${l}/${UPG_MAX}<small>${u.text}. ${max?'Hoogste niveau':c.ore+' erts voor de hele vloot'}</small></button>`; }).join('')+'</div>'; }
       else if(o.type==='air'){ extra=`<p>Totaal ${airPlaces()} plekken lucht voor ${activeMiners().length} delvers.</p>`; }
+      if(o.built){ const c=levelCost(o), l=bl(o), T=BLD[o.type].text; extra+=`<div class="lvbox"><div class="lvrow"><b>Niveau ${l} van ${BLD_MAX}</b><span class="pips">${[1,2,3].map(q=>`<i class="${q<=l?'on':''}"></i>`).join('')}</span></div><p>Nu: ${T(l)}.</p>${c?`<button class="btn primary" data-act="level" ${canAfford(c)?'':'disabled'}>Verbeteren naar niveau ${l+1} · ${c.ore} erts<small>${T(l+1)}</small></button>${canAfford(c)?'':`<p class="black">Nog ${c.ore-G.res.ore} erts nodig</p>`}`:'<p>Hoogste niveau bereikt.</p>'}</div>`; }
       if(o.type==='garage'&&o.built&&G.vehicles.length){ const r=G.vehicles.map(vehRefund).reduce((a,c)=>({ore:a.ore+c.ore,crystal:a.crystal+c.crystal}),{ore:0,crystal:0}); extra+=`<div class="row"><button class="btn" data-act="recycleall">${sel.sure==='all'?'Zeker weten? Tik nog eens':'Alle voertuigen terugsturen · '+refundText(r)+' terug'}</button></div>`; }
       if(!o.built) extra+=''; if(o.built&&o!==mainCamp()) extra+=`<div class="row"><button class="btn" data-act="demolish">${sel.sure==='dem'?'Zeker weten? Tik nog eens':'Slopen · '+refundText(bldRefund(o))+' terug'}</button></div>`;
       sig='b'+o.id+o.built+(sel.sure||'')+!!o.heavy+Math.round(o.progress*20)+extra.length+G.res.ore+G.res.crystal+G.turbo+G.vehicles.length;
-      html=`<h3>${o.heavy?'Zwaar Dok':d.name}</h3>${o.type==='garage'&&o.built?'':`<p>${d.desc}</p>`}${extra}`; } }
+      html=`<h3>${o.heavy?'Zwaar Dok':d.name}</h3>${o.built&&['garage','air','base'].includes(o.type)?'':`<p>${d.desc}</p>`}${extra}`; } }
     else if(sel.kind==='tile'){ const v=G.t[sel.obj]; sig='t'+sel.obj+v+G.turbo; let h=INFO[v].hint; if(v===HARD&&G.turbo) h='Met de Turboboor kun je hier doorheen.';
       html=`<h3>${INFO[v].name}</h3><p>${h}</p>`; }
   }
@@ -2041,6 +2098,7 @@ $('#panel').addEventListener('click',e=>{ const b=e.target.closest('[data-act]')
   else if(a==='turbo'){ if(canAfford(TURBO_COST)){ pay(TURBO_COST); G.turbo=true; G.marksDirty=true; toast('Turboboor geïnstalleerd! Harde rots is nu te doen.','good'); Snd.play('build'); } }
   else if(a==='veh'){ buildVehicle(b.dataset.vt,sel.obj); G.marksDirty=true; }
   else if(a==='heavy'){ if(canAfford(HEAVY_DOCK_COST)){ pay(HEAVY_DOCK_COST); sel.obj.heavy=true; Snd.play('build'); toast('Zwaar Dok klaar: Rotsvreter, Kristaltruck en Kruiperjager beschikbaar.','good'); } }
+  else if(a==='level'){ levelUp(sel.obj); }
   else if(a==='upg'){ buyUpgrade(b.dataset.k); }
   else if(a==='exit'){ exitVehicle(sel.obj); }
   else if(a==='recycle'){ const v=sel.obj; recycleVehicle(v); toast(VT[v.type].name+' teruggestuurd: '+refundText(vehRefund(v))+' terug.','good'); sel=null; }
@@ -2211,7 +2269,7 @@ function frame(now){
 }
 initGL();
 renderMissions();
-startDemo();
+startDemo(); makeThumbs();
 // a new version reloads the page: carry a running mission straight across
 try{ const hot=window.claude&&window.claude.hot; if(hot&&hot.snapshot){ hot.snapshot(()=>({resume:saveGame()})); if(hot.ready) hot.ready(d=>{ if(d&&d.resume&&G&&G.demo) loadGame(); }); } }catch(e){}
 requestAnimationFrame(frame);
